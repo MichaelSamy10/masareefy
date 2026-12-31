@@ -1,4 +1,4 @@
-/** ألوان المحافظ مأخوذة من ألوان العملات الورقية المصرية. كلها تباينها مع الأبيض أعلى من 5.5. */
+/** Wallet colors taken from Egyptian banknotes. All have a contrast above 5.5 with white. */
 export const WALLET_COLORS = {
   blue: { label: "أزرق", hex: "#22697a" },
   pink: { label: "وردي", hex: "#a04a66" },

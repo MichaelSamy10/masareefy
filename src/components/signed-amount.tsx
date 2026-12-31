@@ -3,7 +3,7 @@ import type { TransactionKind } from "@/lib/types";
 
 const SIGNS: Record<TransactionKind, string> = { income: "+", expense: "−", transfer: "" };
 
-/** الإشارة والرقم معزولين من الشمال لليمين، عشان الإشارة ما تنطش للناحية التانية وسط العربي. */
+/** Sign and number are isolated left to right so the sign keeps its side inside RTL text. */
 export function SignedAmount({ kind, amount }: { kind: TransactionKind; amount: number }) {
   return (
     <p className={`num font-semibold ${kind === "income" ? "text-gain" : ""}`}>

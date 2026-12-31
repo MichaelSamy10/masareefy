@@ -34,14 +34,14 @@ const toView = (rule: Rule): RecurringView => ({
 });
 
 /**
- * بيسجل كل المواعيد اللي جت لحد النهارده.
+ * Records everything that is due up to today.
  *
- * بيتنادى قبل أي صفحة أو تعديل، فمش محتاجين cron: الرصيد ما بيتغيرش غير من جوه التطبيق،
- * وكل تغيير بيسبقه النداء ده. يعني النتيجة زي ما تكون العملية اتسجلت في يومها بالظبط.
+ * Called before every page and change, so no cron is needed: balances only change inside the
+ * app, and this runs before each change. The result is the same as recording on the due date.
  */
 export async function processDue(db: Db, userId: string, todayDate = today()) {
   await db.transaction(async (tx) => {
-    // القفل بيخلي صفحتين مفتوحين مع بعض ما يسجلوش نفس الميعاد مرتين
+    // The lock stops two pages loading together from recording the same due date twice
     const rules = await tx
       .select()
       .from(recurring)
@@ -63,7 +63,7 @@ export async function processDue(db: Db, userId: string, todayDate = today()) {
     }
     if (!due.length) return;
 
-    // بترتيب المواعيد، والدخل قبل المصروف في نفس اليوم
+    // In due-date order, with income before expenses on the same day
     due.sort(
       (a, b) =>
         a.date.localeCompare(b.date) ||
@@ -163,7 +163,7 @@ export async function createRecurring(
   });
 }
 
-/** التعديل بيسري على المواعيد الجاية بس. */
+/** Edits apply to future due dates only. */
 export async function updateRecurring(
   db: Db,
   userId: string,
@@ -174,13 +174,13 @@ export async function updateRecurring(
   await db.transaction(async (tx) => {
     const rule = await lockRule(tx, userId, id);
     await validate(tx, userId, input);
-    // later: لو الشهر ده اتسجل خلاص، تغيير اليوم ما يسجلوش تاني
+    // later: if this month is already recorded, changing the day must not record it again
     const nextMonth = later(rule.nextMonth, firstMonthFor(input.dayOfMonth, todayDate));
     await tx.update(recurring).set({ ...input, nextMonth }).where(eq(recurring.id, id));
   });
 }
 
-/** الشهور اللي عدت والعملية متوقفة مش بتتسجل لما ترجع. */
+/** Months that pass while an item is paused are not recorded when it resumes. */
 export async function setRecurringActive(
   db: Db,
   userId: string,
@@ -195,7 +195,7 @@ export async function setRecurringActive(
   });
 }
 
-/** العمليات اللي اتسجلت منها قبل كده بتفضل، والمعلقة بتتمسح معاها. */
+/** Transactions already recorded stay. Pending ones are deleted with the item. */
 export async function deleteRecurring(db: Db, userId: string, id: string) {
   await db.transaction(async (tx) => {
     await lockRule(tx, userId, id);

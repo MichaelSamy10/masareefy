@@ -1,4 +1,4 @@
-/** نقشة زي اللي على العملات الورقية. كل seed بيطلع شكل مختلف وثابت. */
+/** Banknote-style pattern. Each seed gives a different, stable shape. */
 const SHAPES = [
   { petals: 9, depth: 0.42, turns: 4 },
   { petals: 13, depth: 0.3, turns: 5 },

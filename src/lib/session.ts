@@ -7,15 +7,15 @@ import { getAuth } from "./auth";
 import { getDb } from "./db";
 import { processDue } from "./services/recurring";
 
-/** القائمة بتتراجع مع كل طلب، فاللي إيميله يتشال منها بيخرج فورًا. */
+/** The list is checked on every request, so a removed email is signed out at once. */
 export const getUser = cache(async () => {
   const session = await getAuth().api.getSession({ headers: await headers() });
   return session && isAllowedEmail(session.user.email) ? session.user : null;
 });
 
 /**
- * بداية كل صفحة وكل action: بيتأكد من المستخدم وبيسجل العمليات الثابتة اللي جه معادها.
- * cache بيخليها تتنفذ مرة واحدة في الطلب مهما اتنادت.
+ * Start of every page and action: checks the user and records recurring items that are due.
+ * cache makes it run once per request however often it is called.
  */
 export const getContext = cache(async () => {
   const user = await getUser();

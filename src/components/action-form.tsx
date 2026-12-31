@@ -5,8 +5,8 @@ import type { ActionResult } from "@/lib/actions";
 import { useCloseModal } from "./modal";
 
 /**
- * فورم بينادي server action. لو في خطأ بيظهر والبيانات المكتوبة بتفضل مكانها
- * (عكس form action العادي اللي بيفضي الخانات)، ولو نجح بيقفل النافذة.
+ * Form that calls a server action. On error it shows the message and keeps what was typed
+ * (a plain form action would clear the fields). On success it closes the modal.
  */
 export function ActionForm({
   action,

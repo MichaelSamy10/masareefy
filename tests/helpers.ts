@@ -6,7 +6,7 @@ import * as schema from "@/lib/db/schema";
 import { createDefaultCategories, listCategories } from "@/lib/services/categories";
 import { createWallet, listWallets } from "@/lib/services/wallets";
 
-/** Postgres حقيقي جوه الذاكرة، بنفس الـ migrations بتاعة الموقع. */
+/** Real Postgres in memory, using the site's own migrations. */
 export async function testDb(): Promise<Db> {
   const db = drizzle(new PGlite(), { schema });
   await migrate(db, { migrationsFolder: "./drizzle" });
@@ -15,7 +15,7 @@ export async function testDb(): Promise<Db> {
 
 let counter = 0;
 
-/** مستخدم جديد معاه محفظتين: كاش فيها 1000 جنيه، وبنك فيها 5000. */
+/** New user with two wallets: cash with EGP 1000 and a bank account with EGP 5000. */
 export async function testUser(db: Db) {
   const id = `user-${++counter}`;
   await db.insert(schema.user).values({ id, name: id, email: `${id}@example.com` });

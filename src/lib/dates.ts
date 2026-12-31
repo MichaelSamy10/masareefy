@@ -1,7 +1,7 @@
 export const TIME_ZONE = "Africa/Cairo";
 const LOCALE = "ar-EG-u-nu-latn";
 
-/** تاريخ النهارده في مصر بصيغة YYYY-MM-DD، مهما كان توقيت السيرفر. */
+/** Today's date in Egypt as YYYY-MM-DD, whatever the server's time zone. */
 export function today(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE,
@@ -35,12 +35,12 @@ function daysInMonth(month: string): number {
 export const monthStart = (month: string) => `${month}-01`;
 export const monthEnd = (month: string) => `${month}-${daysInMonth(month)}`;
 
-/** ميعاد العملية الثابتة في شهر معين. لو الشهر أقصر من اليوم المختار، يبقى آخر يوم فيه. */
+/** Due date of a recurring item in a month. Short months use their last day. */
 export function dueDate(month: string, dayOfMonth: number): string {
   return `${month}-${String(Math.min(dayOfMonth, daysInMonth(month))).padStart(2, "0")}`;
 }
 
-/** أول شهر ميعاده لسه ما فاتش (النهارده محسوب). */
+/** First month whose due date has not passed yet (today counts). */
 export function firstMonthFor(dayOfMonth: number, todayDate: string): string {
   const month = monthOf(todayDate);
   return dueDate(month, dayOfMonth) >= todayDate ? month : addMonths(month, 1);

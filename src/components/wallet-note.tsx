@@ -3,7 +3,7 @@ import { WALLET_COLOR_KEYS, walletHex, type WalletColor } from "@/lib/palette";
 import type { WalletView } from "@/lib/types";
 import { Rosette } from "./rosette";
 
-/** المحفظة بشكل ورقة فلوس: لونها ونقشتها من اللون اللي المستخدم اختاره. */
+/** A wallet drawn as a banknote. Its color and pattern come from the color the user chose. */
 export function WalletNote({ wallet, spent, children }: {
   wallet: WalletView;
   spent?: number;

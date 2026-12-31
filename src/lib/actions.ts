@@ -17,7 +17,7 @@ import { getContext } from "./session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-// ---------- قواعد التحقق من البيانات ----------
+// ---------- Input validation ----------
 
 const money = (min: number, message: string) =>
   z.string().transform((value, ctx) => {
@@ -81,7 +81,7 @@ const recurringSchema = z.object({
 
 const confirmSchema = z.object({ amount, walletId, categoryId, note, date });
 
-// ---------- التنفيذ ----------
+// ---------- Actions ----------
 
 type Context = Awaited<ReturnType<typeof getContext>>;
 
@@ -200,7 +200,7 @@ export async function skipOccurrence(form: FormData) {
   return run(({ db, userId }) => recurring.skipPending(db, userId, id.parse(form.get("id"))));
 }
 
-// ---------- الدخول والخروج ----------
+// ---------- Sign in and out ----------
 
 export async function signInWithGoogle() {
   const { url } = await getAuth().api.signInSocial({

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* كل لون له قيمتين: فاتح ثم غامق. المتصفح بيختار حسب color-scheme. */
+/* Each color has a light then a dark value. The browser picks by color-scheme. */
 :root {
   color-scheme: light dark;
   --paper: light-dark(#eef2f3, #0f1c22);
@@ -87,7 +87,7 @@
   .field {
     @apply min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-ink;
   }
-  /* المبالغ: أرقام بعرض ثابت، واتجاهها منفصل عن النص حواليها */
+  /* Amounts: fixed-width digits, with direction isolated from the surrounding text */
   .num {
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;

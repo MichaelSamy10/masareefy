@@ -1,4 +1,4 @@
-// بيتنفذ قبل الـ build على Vercel. بيحدث الجداول في نشر الموقع الأساسي بس.
+// Runs before the build on Vercel. Updates the tables on production deploys only.
 import { execFileSync } from "node:child_process";
 
 if (process.env.VERCEL_ENV !== "production") {
@@ -6,6 +6,6 @@ if (process.env.VERCEL_ENV !== "production") {
 } else if (!process.env.DATABASE_URL) {
   console.warn("Skipping migrations: DATABASE_URL is not set yet.");
 } else {
-  // لو فشلت، الـ build بيقف والنسخة القديمة بتفضل شغالة
+  // If this fails the build stops and the previous version stays live
   execFileSync("npx", ["drizzle-kit", "migrate"], { stdio: "inherit" });
 }

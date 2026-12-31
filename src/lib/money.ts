@@ -1,7 +1,7 @@
-/** أكبر مبلغ مسموح: 999,999,999.99 جنيه. */
+/** Largest amount allowed: EGP 999,999,999.99. */
 export const MAX_PIASTRES = 99_999_999_999;
 
-/** بيحول اللي المستخدم كتبه (أرقام عربي أو إنجليزي) لقروش، أو null لو مش رقم سليم. */
+/** Converts typed text (Arabic or Latin digits) to piastres, or null if it is not a valid amount. */
 export function parseMoney(input: string): number | null {
   const normalized = input
     .trim()
@@ -13,7 +13,7 @@ export function parseMoney(input: string): number | null {
   return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
 
-/** القروش كنص ينفع يتحط في خانة المبلغ: 1500 أو 1500.50 */
+/** Piastres as text for an amount field: 1500 or 1500.50 */
 export function toInput(piastres: number): string {
   return piastres % 100 === 0 ? String(piastres / 100) : (piastres / 100).toFixed(2);
 }

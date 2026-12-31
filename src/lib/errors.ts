@@ -1,2 +1,2 @@
-/** خطأ متوقع، رسالته مكتوبة للمستخدم وبتظهر له زي ما هي. */
+/** Expected error whose message is written for the user and shown as is. */
 export class AppError extends Error {}

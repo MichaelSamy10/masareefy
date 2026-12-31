@@ -23,7 +23,7 @@ const DEFAULTS: [FlowKind, string, string][] = [
   ["income", "حاجات تانية", "📦"],
 ];
 
-/** بتتنادى مرة واحدة لما الحساب يتعمل. */
+/** Called once, when the account is created. */
 export async function createDefaultCategories(db: Db, userId: string) {
   const start = Date.now();
   await db
@@ -66,7 +66,7 @@ export async function requireCategory(db: Db, userId: string, id: string, kind: 
 
 export type CategoryInput = { kind: FlowKind; name: string; emoji: string };
 
-/** لو في تصنيف محذوف بنفس الاسم، بيرجع هو بدل ما يتعمل واحد مكرر. */
+/** Restores a deleted category with the same name instead of creating a duplicate. */
 export async function createCategory(db: Db, userId: string, input: CategoryInput) {
   const [existing] = await db
     .select()
@@ -111,7 +111,7 @@ export async function updateCategory(
   await db.update(category).set(input).where(eq(category.id, id));
 }
 
-/** الحذف أرشفة: بيختفي من الاختيارات، وعملياته القديمة تفضل باسمه. */
+/** Deleting archives: it leaves the pickers, and old transactions keep its name. */
 export async function archiveCategory(db: Db, userId: string, id: string) {
   const rows = await db
     .update(category)

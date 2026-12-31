@@ -5,8 +5,8 @@ import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
 import type { WalletView } from "@/lib/types";
 
-/** الرصيد = الرصيد الافتتاحي + كل اللي دخل - كل اللي خرج. مش بيتخزن، فمستحيل يختلف عن العمليات.
- * الأعمدة مكتوبة باسم الجدول صراحة عشان جوه الـ subquery ما تتفسرش على جدول العمليات. */
+/** Balance = opening balance + money in - money out. Not stored, so it always matches the transactions.
+ * Columns are written with the table name so the subquery does not read them from transaction. */
 const balance = sql<number>`"wallet"."opening_balance" + coalesce((
   select sum(case
     when t.to_wallet_id = "wallet"."id" then t.amount
@@ -16,7 +16,7 @@ const balance = sql<number>`"wallet"."opening_balance" + coalesce((
   where t.wallet_id = "wallet"."id" or t.to_wallet_id = "wallet"."id"
 ), 0)`.mapWith(Number);
 
-/** كل محافظ المستخدم، والمؤرشفة معاهم. */
+/** All of the user's wallets, archived ones included. */
 export async function listWallets(db: Db, userId: string): Promise<WalletView[]> {
   const rows = await db
     .select({ wallet, balance })
@@ -34,8 +34,8 @@ export async function listWallets(db: Db, userId: string): Promise<WalletView[]>
 }
 
 /**
- * بيقفل المحافظ لحد آخر الـ transaction، عشان عمليتين في نفس اللحظة ما ينزلوش الرصيد تحت الصفر.
- * الترتيب بالـ id بيمنع الـ deadlock. وبيرفض أي محفظة مش بتاعة المستخدم.
+ * Locks wallets until the transaction ends, so two simultaneous changes cannot overdraw one.
+ * Ordering by id prevents deadlocks. Rejects any wallet that is not the user's.
  */
 export async function lockWallets(tx: Db, userId: string, ids: string[]) {
   const unique = [...new Set(ids)];
@@ -49,7 +49,7 @@ export async function lockWallets(tx: Db, userId: string, ids: string[]) {
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** بيتنادى بعد أي تغيير وقبل الـ commit. لو رصيد محفظة بقى بالسالب، كل التغيير بيترجع. */
+/** Call after every change, before commit. A negative balance rolls the whole change back. */
 export async function assertNotNegative(tx: Db, ids: string[]) {
   const rows = await tx
     .select({ name: wallet.name, balance })

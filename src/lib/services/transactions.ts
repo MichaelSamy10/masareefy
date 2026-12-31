@@ -29,7 +29,7 @@ async function validate(tx: Db, userId: string, input: TransactionInput, previou
   }
   const previousWallets = previous ? walletsOf(previous) : [];
   const wallets = await lockWallets(tx, userId, [...walletsOf(input), ...previousWallets]);
-  // عملية قديمة على محفظة مؤرشفة ينفع تتعدل، بس مفيش عملية جديدة تتسجل عليها
+  // Old transactions on an archived wallet can be edited, but no new ones can be added to it
   for (const id of walletsOf(input)) {
     if (wallets.get(id)!.archivedAt && !previousWallets.includes(id)) {
       throw new AppError("المحفظة دي مؤرشفة. رجعها الأول أو اختار غيرها.");
@@ -50,7 +50,7 @@ const values = (input: TransactionInput) => ({
   categoryId: input.kind === "transfer" ? null : input.categoryId,
 });
 
-/** لازم تتنادى جوه transaction. */
+/** Must be called inside a transaction. */
 export async function insertTransaction(tx: Db, userId: string, raw: TransactionInput) {
   const input = values(raw);
   const touched = await validate(tx, userId, input);
@@ -86,7 +86,7 @@ export async function updateTransaction(db: Db, userId: string, id: string, raw:
   });
 }
 
-/** مسح دخل اتصرف منه ممكن ينزل الرصيد تحت الصفر، فبيتمنع زي أي عملية تانية. */
+/** Deleting spent income could make the balance negative, so it is blocked like any other change. */
 export async function deleteTransaction(db: Db, userId: string, id: string) {
   await db.transaction(async (tx) => {
     const previous = await lockTransaction(tx, userId, id);

@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from "r
 const CloseContext = createContext<() => void>(() => {});
 export const useCloseModal = () => useContext(CloseContext);
 
-/** زرار بيفتح نافذة. المحتوى بيتعمل من جديد كل فتحة، فالفورم دايمًا بيبدأ نضيف. */
+/** Button that opens a dialog. The content is remounted on each open, so forms start fresh. */
 export function Modal({
   trigger,
   triggerClassName = "btn btn-primary",

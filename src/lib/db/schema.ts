@@ -16,10 +16,10 @@ import {
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
-/** كل المبالغ أعداد صحيحة بالقرش، عشان مفيش أخطاء تقريب. */
+/** All amounts are whole piastres, so there are no rounding errors. */
 const piastres = (name: string) => bigint(name, { mode: "number" });
 
-// ---------- جداول تسجيل الدخول (الشكل اللي Better Auth محتاجه) ----------
+// ---------- Sign-in tables (the shape Better Auth expects) ----------
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -80,14 +80,14 @@ export const verification = pgTable("verification", {
   updatedAt: updatedAt(),
 });
 
-// ---------- جداول التطبيق ----------
+// ---------- App tables ----------
 
-/** نوع العملية، ونوع التصنيف أو العملية الثابتة من غير transfer. */
+/** Transaction kinds. Categories and recurring items use flow_kind, which has no transfer. */
 export const transactionKind = pgEnum("transaction_kind", ["expense", "income", "transfer"]);
 export const flowKind = pgEnum("flow_kind", ["expense", "income"]);
 export const recurringMode = pgEnum("recurring_mode", ["auto", "confirm"]);
 export const occurrenceStatus = pgEnum("occurrence_status", ["pending", "done", "skipped"]);
-/** سبب إن العملية الثابتة مستنية المستخدم. */
+/** Why a recurring item is waiting for the user. */
 export const pendingReason = pgEnum("pending_reason", ["confirm", "insufficient", "archived"]);
 
 export const wallet = pgTable(
@@ -131,7 +131,7 @@ export const transaction = pgTable(
     walletId: uuid("wallet_id")
       .notNull()
       .references(() => wallet.id),
-    /** المحفظة اللي الفلوس راحت لها، في التحويل بس. */
+    /** The wallet that receives the money. Transfers only. */
     toWalletId: uuid("to_wallet_id").references(() => wallet.id),
     categoryId: uuid("category_id").references(() => category.id),
     note: text("note").notNull().default(""),
@@ -168,7 +168,7 @@ export const recurring = pgTable(
     dayOfMonth: integer("day_of_month").notNull(),
     mode: recurringMode("mode").notNull(),
     active: boolean("active").notNull().default(true),
-    /** أول شهر لسه ما اتعالجش، بصيغة YYYY-MM. */
+    /** First month not processed yet, as YYYY-MM. */
     nextMonth: text("next_month").notNull(),
     createdAt: createdAt(),
   },
@@ -179,7 +179,7 @@ export const recurring = pgTable(
   ],
 );
 
-/** ميعاد واحد لعملية ثابتة في شهر معين. الـ unique index بيمنع تسجيل نفس الشهر مرتين. */
+/** One due date of a recurring item. The unique index stops a month being recorded twice. */
 export const occurrence = pgTable(
   "occurrence",
   {

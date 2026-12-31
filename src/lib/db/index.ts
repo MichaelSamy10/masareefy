@@ -3,12 +3,12 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
-/** نوع عام: بيقبل الاتصال العادي، والـ transaction، وقاعدة بيانات الاختبارات. */
+/** Broad type: accepts the normal connection, a transaction, and the test database. */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const globalForDb = globalThis as unknown as { masareefyDb?: Db };
 
-/** الاتصال بيتعمل عند أول استخدام، عشان الـ build ما يحتاجش DATABASE_URL. */
+/** Connects on first use, so the build does not need DATABASE_URL. */
 export function getDb(): Db {
   if (!globalForDb.masareefyDb) {
     const connectionString = process.env.DATABASE_URL;

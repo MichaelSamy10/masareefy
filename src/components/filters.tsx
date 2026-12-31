@@ -13,7 +13,7 @@ function href(pathname: string, params: Params) {
   return `${pathname}?${query}`;
 }
 
-/** اختيار الشهر، ومعاه فلاتر إضافية في صفحة العمليات. */
+/** Month picker, plus extra filters on the transactions page. */
 export function Filters({ month, months, params = {}, selects = [] }: {
   month: string;
   months: string[];

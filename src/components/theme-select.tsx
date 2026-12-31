@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** الاختيار بيتحفظ في cookie، فالسيرفر بيرسم الصفحة باللون الصح من أول لحظة. */
+/** Stored in a cookie so the server renders the right theme from the first paint. */
 export function ThemeSelect({ initial }: { initial: string }) {
   const [theme, setTheme] = useState(initial);
   return (

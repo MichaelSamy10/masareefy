@@ -13,7 +13,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-/** على Vercel بيستخدم الدومين الأساسي لو BETTER_AUTH_URL مش متحدد. */
+/** On Vercel, falls back to the production domain when BETTER_AUTH_URL is not set. */
 function siteUrl(): string {
   const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
   if (!process.env.BETTER_AUTH_URL && domain) return `https://${domain}`;
@@ -37,7 +37,7 @@ function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // إيميل مش في القائمة: الحساب ما بيتعملش أصلًا
+          // Email not on the list: the account is never created
           before: async (user) => isAllowedEmail(user.email) && user.emailVerified,
           after: async (user) => createDefaultCategories(getDb(), user.id),
         },
@@ -49,5 +49,5 @@ function createAuth() {
 
 let auth: ReturnType<typeof createAuth> | undefined;
 
-/** بيتعمل عند أول طلب، عشان الـ build ما يحتاجش المفاتيح. */
+/** Created on the first request, so the build does not need the keys. */
 export const getAuth = () => (auth ??= createAuth());

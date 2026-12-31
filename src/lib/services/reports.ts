@@ -5,12 +5,12 @@ import { transaction } from "@/lib/db/schema";
 
 export type SpendingReport = {
   total: number;
-  /** من الأعلى صرفًا للأقل. */
+  /** Highest spending first. */
   byCategory: { categoryId: string; amount: number }[];
   byWallet: Record<string, number>;
 };
 
-/** مصروف الشهر. التحويلات والدخل مش محسوبين. */
+/** Spending for the month. Transfers and income are not counted. */
 export async function monthlySpending(
   db: Db,
   userId: string,
@@ -43,7 +43,7 @@ export async function monthlySpending(
   };
 }
 
-/** الشهور اللي ينفع تتختار: من أول عملية لحد الشهر الحالي، والأحدث الأول. */
+/** Selectable months: from the first transaction to the current month, newest first. */
 export async function availableMonths(db: Db, userId: string): Promise<string[]> {
   const [row] = await db
     .select({ first: min(transaction.date) })
