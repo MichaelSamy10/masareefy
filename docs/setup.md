@@ -15,9 +15,9 @@
 1. افتح [console.cloud.google.com](https://console.cloud.google.com) واعمل مشروع جديد.
 2. من **Google Auth Platform** املا اسم التطبيق وإيميلك، واختار الجمهور **External**.
 3. من **Clients** اعمل client جديد نوعه **Web application**.
-4. في **Authorized redirect URIs** ضيف الاتنين دول (غير الدومين للي هيطلعلك من Vercel):
+4. في **Authorized redirect URIs** ضيف الاتنين دول:
    - `http://localhost:3000/api/auth/callback/google`
-   - `https://YOUR-SITE.vercel.app/api/auth/callback/google`
+   - `https://masareefy-neon.vercel.app/api/auth/callback/google`
 5. انسخ الـ Client ID في `GOOGLE_CLIENT_ID`، والـ Client secret في `GOOGLE_CLIENT_SECRET`.
 6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، لازم تضيف كل إيميل كـ test user كمان.
 
