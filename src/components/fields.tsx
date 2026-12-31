@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@/lib/money";
 import type { CategoryView, FlowKind, WalletView } from "@/lib/types";
 
 export function Field({ label, hint, children }: {
@@ -68,6 +69,54 @@ export function WalletSelect({ name = "walletId", label, wallets, value, onChang
   );
 }
 
+const CHIP =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 has-checked:border-brand has-checked:bg-brand has-checked:text-on-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand";
+
+/** One wallet, or several that hold the same money. */
+export function WalletPicker({ kind, wallets, value, onChange, showBalance }: {
+  kind: FlowKind;
+  wallets: WalletView[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+  showBalance?: boolean;
+}) {
+  const balances = wallets.filter((w) => value.includes(w.id)).map((w) => w.balance);
+  return (
+    <fieldset>
+      <legend className="mb-1.5 font-medium">{kind === "income" ? "في محفظة" : "من محفظة"}</legend>
+      <input type="hidden" name="walletId" value={value[0] ?? ""} />
+      <input type="hidden" name="alsoWalletIds" value={value.slice(1).join(",")} />
+      <div className="flex flex-wrap gap-2">
+        {wallets.map(({ id, name }) => (
+          <label key={id} className={CHIP}>
+            <input
+              type="checkbox"
+              checked={value.includes(id)}
+              onChange={(event) =>
+                onChange(event.target.checked ? [...value, id] : value.filter((v) => v !== id))
+              }
+              className="sr-only"
+            />
+            {name}
+          </label>
+        ))}
+      </div>
+      {wallets.length > 1 && (
+        <p className="mt-1.5 text-sm text-muted">
+          {value.length > 1
+            ? `المبلغ كله ${kind === "income" ? "هيتضاف لكل" : "هيتخصم من كل"} محفظة اخترتها، ويتحسب مرة واحدة بس.`
+            : "لو نفس الفلوس محسوبة في أكتر من محفظة، اختارهم كلهم."}
+        </p>
+      )}
+      {showBalance && kind === "expense" && balances.length > 0 && (
+        <p className="mt-1.5 text-sm text-muted">
+          الرصيد المتاح <span className="num">{formatMoney(Math.min(...balances))}</span>
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function CategoryPicker({ kind, categories, selected }: {
   kind: FlowKind;
   categories: CategoryView[];
@@ -83,7 +132,7 @@ export function CategoryPicker({ kind, categories, selected }: {
         {options.map((category) => (
           <label
             key={category.id}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 has-checked:border-brand has-checked:bg-brand has-checked:text-on-brand has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
+            className={CHIP}
           >
             <input
               type="radio"

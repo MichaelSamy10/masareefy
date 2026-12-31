@@ -82,7 +82,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                     <p className="text-sm text-muted">
                       {t.toWalletId
                         ? `من ${walletName(t.walletId)} إلى ${walletName(t.toWalletId)}`
-                        : walletName(t.walletId)}
+                        : [t.walletId, ...t.alsoWalletIds].map(walletName).join(" و")}
                     </p>
                     {t.note && (
                       <p className="mt-0.5 text-sm wrap-anywhere whitespace-pre-line">{t.note}</p>

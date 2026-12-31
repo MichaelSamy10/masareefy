@@ -26,6 +26,8 @@ export type TransactionView = {
   kind: TransactionKind;
   amount: number;
   walletId: string;
+  /** Other wallets that hold the same money. Counted once in totals. */
+  alsoWalletIds: string[];
   toWalletId: string | null;
   categoryId: string | null;
   note: string;
@@ -38,6 +40,8 @@ export type RecurringView = {
   name: string;
   amount: number;
   walletId: string;
+  /** Other wallets that hold the same money. Counted once in totals. */
+  alsoWalletIds: string[];
   categoryId: string;
   dayOfMonth: number;
   mode: RecurringMode;

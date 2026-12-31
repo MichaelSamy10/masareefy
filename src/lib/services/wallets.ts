@@ -13,7 +13,10 @@ const balance = sql<number>`"wallet"."opening_balance" + coalesce((
     when t.kind = 'income' then t.amount
     else -t.amount end)
   from ${transaction} t
-  where t.wallet_id = "wallet"."id" or t.to_wallet_id = "wallet"."id"
+  where t.user_id = "wallet"."user_id" and (
+    t.wallet_id = "wallet"."id"
+    or t.to_wallet_id = "wallet"."id"
+    or "wallet"."id" = any(t.also_wallet_ids))
 ), 0)`.mapWith(Number);
 
 /** All of the user's wallets in the order they chose, archived ones included. */

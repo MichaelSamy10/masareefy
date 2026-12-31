@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, or } from "drizzle-orm";
+import { and, arrayContains, desc, eq, gte, lte, or } from "drizzle-orm";
 import { monthEnd, monthStart, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { transaction } from "@/lib/db/schema";
@@ -11,6 +11,7 @@ export type TransactionInput = {
   kind: TransactionKind;
   amount: number;
   walletId: string;
+  alsoWalletIds?: string[];
   toWalletId: string | null;
   categoryId: string | null;
   note: string;
@@ -19,10 +20,13 @@ export type TransactionInput = {
 
 type Row = typeof transaction.$inferSelect;
 
-const walletsOf = (t: Pick<TransactionInput, "walletId" | "toWalletId">) =>
-  t.toWalletId ? [t.walletId, t.toWalletId] : [t.walletId];
+const walletsOf = (t: Pick<Row, "walletId" | "alsoWalletIds" | "toWalletId">) => [
+  t.walletId,
+  ...t.alsoWalletIds,
+  ...(t.toWalletId ? [t.toWalletId] : []),
+];
 
-async function validate(tx: Db, userId: string, input: TransactionInput, previous?: Row) {
+async function validate(tx: Db, userId: string, input: Values, previous?: Row) {
   if (input.date > today()) throw new AppError("التاريخ ما ينفعش يكون بعد النهارده.");
   if (input.kind === "transfer" && (!input.toWalletId || input.toWalletId === input.walletId)) {
     throw new AppError("اختار محفظتين مختلفتين للتحويل.");
@@ -44,11 +48,18 @@ async function validate(tx: Db, userId: string, input: TransactionInput, previou
   return [...wallets.keys()];
 }
 
+/** The extra wallets without repeats, and without the main one. */
+export const otherWallets = (input: { walletId: string; alsoWalletIds?: string[] }) =>
+  [...new Set(input.alsoWalletIds)].filter((id) => id !== input.walletId);
+
 const values = (input: TransactionInput) => ({
   ...input,
+  alsoWalletIds: input.kind === "transfer" ? [] : otherWallets(input),
   toWalletId: input.kind === "transfer" ? input.toWalletId : null,
   categoryId: input.kind === "transfer" ? null : input.categoryId,
 });
+
+type Values = ReturnType<typeof values>;
 
 /** Must be called inside a transaction. */
 export async function insertTransaction(tx: Db, userId: string, raw: TransactionInput) {
@@ -110,6 +121,7 @@ export async function listTransactions(
       kind: transaction.kind,
       amount: transaction.amount,
       walletId: transaction.walletId,
+      alsoWalletIds: transaction.alsoWalletIds,
       toWalletId: transaction.toWalletId,
       categoryId: transaction.categoryId,
       note: transaction.note,
@@ -122,7 +134,11 @@ export async function listTransactions(
         gte(transaction.date, monthStart(month)),
         lte(transaction.date, monthEnd(month)),
         walletId
-          ? or(eq(transaction.walletId, walletId), eq(transaction.toWalletId, walletId))
+          ? or(
+              eq(transaction.walletId, walletId),
+              eq(transaction.toWalletId, walletId),
+              arrayContains(transaction.alsoWalletIds, [walletId]),
+            )
           : undefined,
         categoryId ? eq(transaction.categoryId, categoryId) : undefined,
       ),

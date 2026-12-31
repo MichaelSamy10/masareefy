@@ -5,7 +5,7 @@ import { occurrence, recurring } from "@/lib/db/schema";
 import { AppError } from "@/lib/errors";
 import type { FlowKind, PendingReason, PendingView, RecurringMode, RecurringView } from "@/lib/types";
 import { requireCategory } from "./categories";
-import { insertTransaction } from "./transactions";
+import { insertTransaction, otherWallets } from "./transactions";
 import { listWallets, lockWallets } from "./wallets";
 
 type Rule = typeof recurring.$inferSelect;
@@ -15,10 +15,16 @@ export type RecurringInput = {
   name: string;
   amount: number;
   walletId: string;
+  alsoWalletIds?: string[];
   categoryId: string;
   dayOfMonth: number;
   mode: RecurringMode;
 };
+
+const walletsOf = (rule: Pick<Rule, "walletId" | "alsoWalletIds">) => [
+  rule.walletId,
+  ...rule.alsoWalletIds,
+];
 
 const toView = (rule: Rule): RecurringView => ({
   id: rule.id,
@@ -26,6 +32,7 @@ const toView = (rule: Rule): RecurringView => ({
   name: rule.name,
   amount: rule.amount,
   walletId: rule.walletId,
+  alsoWalletIds: rule.alsoWalletIds,
   categoryId: rule.categoryId,
   dayOfMonth: rule.dayOfMonth,
   mode: rule.mode,
@@ -76,7 +83,7 @@ export async function processDue(db: Db, userId: string, todayDate = today()) {
         a.date.localeCompare(b.date) ||
         Number(a.rule.kind === "expense") - Number(b.rule.kind === "expense"),
     );
-    await lockWallets(tx, userId, due.map(({ rule }) => rule.walletId));
+    await lockWallets(tx, userId, due.flatMap(({ rule }) => walletsOf(rule)));
 
     for (const { rule, month, date } of due) {
       const reason = await pendingReasonFor(tx, userId, rule);
@@ -86,6 +93,7 @@ export async function processDue(db: Db, userId: string, todayDate = today()) {
             kind: rule.kind,
             amount: rule.amount,
             walletId: rule.walletId,
+            alsoWalletIds: rule.alsoWalletIds,
             toWalletId: null,
             categoryId: rule.categoryId,
             note: rule.name,
@@ -106,10 +114,12 @@ export async function processDue(db: Db, userId: string, todayDate = today()) {
 
 async function pendingReasonFor(tx: Db, userId: string, rule: Rule): Promise<PendingReason | null> {
   if (rule.mode === "confirm") return "confirm";
-  const wallet = (await listWallets(tx, userId)).find((w) => w.id === rule.walletId)!;
+  const wallets = (await listWallets(tx, userId)).filter((w) => walletsOf(rule).includes(w.id));
   const category = await requireCategory(tx, userId, rule.categoryId, rule.kind);
-  if (wallet.archived || category.archivedAt) return "archived";
-  if (rule.kind === "expense" && wallet.balance < rule.amount) return "insufficient";
+  if (wallets.some((w) => w.archived) || category.archivedAt) return "archived";
+  if (rule.kind === "expense" && wallets.some((w) => w.balance < rule.amount)) {
+    return "insufficient";
+  }
   return null;
 }
 
@@ -138,10 +148,12 @@ export async function listPending(db: Db, userId: string): Promise<PendingView[]
 }
 
 async function validate(tx: Db, userId: string, input: RecurringInput) {
-  const wallet = (await lockWallets(tx, userId, [input.walletId])).get(input.walletId)!;
-  if (wallet.archivedAt) throw new AppError("المحفظة دي مؤرشفة. اختار غيرها.");
+  const alsoWalletIds = otherWallets(input);
+  const wallets = await lockWallets(tx, userId, [input.walletId, ...alsoWalletIds]);
+  if ([...wallets.values()].some((w) => w.archivedAt)) throw new AppError("المحفظة دي مؤرشفة. اختار غيرها.");
   const category = await requireCategory(tx, userId, input.categoryId, input.kind);
   if (category.archivedAt) throw new AppError("التصنيف ده محذوف. اختار غيره.");
+  return { ...input, alsoWalletIds };
 }
 
 async function lockRule(tx: Db, userId: string, id: string) {
@@ -163,10 +175,10 @@ export async function createRecurring(
   todayDate = today(),
 ) {
   await db.transaction(async (tx) => {
-    await validate(tx, userId, input);
+    const rule = await validate(tx, userId, input);
     await tx
       .insert(recurring)
-      .values({ userId, ...input, nextMonth: firstMonthFor(input.dayOfMonth, todayDate) });
+      .values({ userId, ...rule, nextMonth: firstMonthFor(input.dayOfMonth, todayDate) });
   });
 }
 
@@ -180,10 +192,10 @@ export async function updateRecurring(
 ) {
   await db.transaction(async (tx) => {
     const rule = await lockRule(tx, userId, id);
-    await validate(tx, userId, input);
+    const values = await validate(tx, userId, input);
     // later: if this month is already recorded, changing the day must not record it again
     const nextMonth = later(rule.nextMonth, firstMonthFor(input.dayOfMonth, todayDate));
-    await tx.update(recurring).set({ ...input, nextMonth }).where(eq(recurring.id, id));
+    await tx.update(recurring).set({ ...values, nextMonth }).where(eq(recurring.id, id));
   });
 }
 
@@ -225,6 +237,7 @@ async function lockPending(tx: Db, userId: string, id: string) {
 export type ConfirmInput = {
   amount: number;
   walletId: string;
+  alsoWalletIds?: string[];
   categoryId: string;
   note: string;
   date: string;

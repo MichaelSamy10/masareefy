@@ -163,6 +163,60 @@ describe("spending from a wallet left out of the total", () => {
   });
 });
 
+describe("the same money in two wallets", () => {
+  it("moves both balances and counts as one expense, through edits and deletion", async () => {
+    const u = await testUser(db);
+    await setWalletInTotal(db, u.id, u.cash, false);
+    const both = expense(u, 30_000, { alsoWalletIds: [u.bank, u.bank, u.cash] });
+    const id = await createTransaction(db, u.id, both);
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([70_000, 470_000]);
+    const report = await monthlySpending(db, u.id, month);
+    expect(report.total).toBe(30_000);
+    expect(report.byWallet).toEqual({ [u.cash]: 30_000, [u.bank]: 30_000 });
+    expect(await listTransactions(db, u.id, { month, walletId: u.bank })).toHaveLength(1);
+    expect(await listTransactions(db, u.id, { month, walletId: u.cash })).toHaveLength(1);
+
+    // The smaller wallet is the limit
+    await expect(updateTransaction(db, u.id, id, { ...both, amount: 100_001 })).rejects.toThrow("كاش");
+    await updateTransaction(db, u.id, id, expense(u, 30_000, { walletId: u.bank }));
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([100_000, 470_000]);
+    await updateTransaction(db, u.id, id, both);
+    await deleteTransaction(db, u.id, id);
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([100_000, 500_000]);
+
+    await setWalletInTotal(db, u.id, u.bank, false);
+    await createTransaction(db, u.id, both);
+    expect((await monthlySpending(db, u.id, month)).total).toBe(0);
+  });
+
+  it("works for recurring items, and rejects other users' wallets", async () => {
+    const [u, other] = [await testUser(db), await testUser(db)];
+    const rule = {
+      kind: "expense" as const,
+      name: "عشور",
+      amount: 60_000,
+      walletId: u.cash,
+      alsoWalletIds: [u.bank],
+      categoryId: u.food,
+      dayOfMonth: 1,
+      mode: "auto" as const,
+    };
+    await createRecurring(db, u.id, rule, "2026-01-01");
+    await processDue(db, u.id, "2026-01-01");
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([40_000, 440_000]);
+    // The second month does not fit in the smaller wallet, so neither wallet moves
+    await processDue(db, u.id, "2026-02-01");
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([40_000, 440_000]);
+    expect((await listPending(db, u.id))[0].reason).toBe("insufficient");
+    await expect(
+      createRecurring(db, u.id, { ...rule, alsoWalletIds: [other.bank] }),
+    ).rejects.toThrow("مش موجودة");
+    await expect(
+      createTransaction(db, u.id, expense(u, 1, { alsoWalletIds: [other.bank] })),
+    ).rejects.toThrow("مش موجودة");
+  });
+});
+
 describe("wallet order", () => {
   it("saves the order, adds new wallets last, and rejects other users' wallets", async () => {
     const [u, other] = [await testUser(db), await testUser(db)];

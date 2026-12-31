@@ -35,6 +35,11 @@ const note = z.string().trim().max(500, "الملاحظة أطول من 500 حر
 const date = z.string().refine(isDate, "اختار تاريخ صحيح.");
 const id = z.uuid("حصلت مشكلة في البيانات. حدث الصفحة وجرب تاني.");
 const walletId = z.uuid("اختار محفظة.");
+const alsoWalletIds = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value.split(",") : []))
+  .pipe(z.array(walletId).max(50));
 const categoryId = z.uuid("اختار تصنيف.");
 const optionalId = z.string().optional().transform((value) => value || null);
 const flow = z.enum(["expense", "income"]);
@@ -44,6 +49,7 @@ const transactionSchema = z
     kind: z.enum(["expense", "income", "transfer"]),
     amount,
     walletId,
+    alsoWalletIds,
     toWalletId: optionalId.pipe(walletId.nullable()),
     categoryId: optionalId.pipe(categoryId.nullable()),
     note,
@@ -74,12 +80,13 @@ const recurringSchema = z.object({
   name,
   amount,
   walletId,
+  alsoWalletIds,
   categoryId,
   dayOfMonth: z.coerce.number().int().min(1).max(31),
   mode: z.enum(["auto", "confirm"]),
 });
 
-const confirmSchema = z.object({ amount, walletId, categoryId, note, date });
+const confirmSchema = z.object({ amount, walletId, alsoWalletIds, categoryId, note, date });
 
 // ---------- Actions ----------
 

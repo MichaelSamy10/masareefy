@@ -6,7 +6,7 @@ import { dueDate, firstMonthFor, formatShortDate } from "@/lib/dates";
 import { toInput } from "@/lib/money";
 import type { CategoryView, FlowKind, RecurringMode, RecurringView, WalletView } from "@/lib/types";
 import { ActionForm } from "./action-form";
-import { AmountField, CategoryPicker, Field, Segmented, WalletSelect } from "./fields";
+import { AmountField, CategoryPicker, Field, Segmented, WalletPicker } from "./fields";
 
 export function RecurringForm({ wallets, categories, today, rule }: {
   wallets: WalletView[];
@@ -18,13 +18,10 @@ export function RecurringForm({ wallets, categories, today, rule }: {
   const [kind, setKind] = useState<FlowKind>(rule?.kind ?? "expense");
   const [mode, setMode] = useState<RecurringMode>(rule?.mode ?? "auto");
   const [day, setDay] = useState(rule?.dayOfMonth ?? 1);
-  const [walletId, setWalletId] = useState(
-    usable.some((w) => w.id === rule?.walletId)
-      ? rule!.walletId
-      : usable.length === 1
-        ? usable[0].id
-        : "",
-  );
+  const [walletIds, setWalletIds] = useState(() => {
+    if (!rule) return usable.length === 1 ? [usable[0].id] : [];
+    return [rule.walletId, ...rule.alsoWalletIds].filter((id) => usable.some((w) => w.id === id));
+  });
   const first = firstMonthFor(day, today);
   const month = rule && rule.nextMonth > first ? rule.nextMonth : first;
 
@@ -53,12 +50,7 @@ export function RecurringForm({ wallets, categories, today, rule }: {
         />
       </Field>
       <AmountField defaultValue={rule && toInput(rule.amount)} />
-      <WalletSelect
-        label={kind === "income" ? "في محفظة" : "من محفظة"}
-        wallets={usable}
-        value={walletId}
-        onChange={setWalletId}
-      />
+      <WalletPicker kind={kind} wallets={usable} value={walletIds} onChange={setWalletIds} />
       <CategoryPicker
         kind={kind}
         categories={categories.filter((c) => !c.archived)}

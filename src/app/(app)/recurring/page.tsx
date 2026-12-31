@@ -44,7 +44,9 @@ export default async function RecurringPage() {
         <ul className="divide-y divide-line rounded-2xl bg-surface px-4">
           {rules.map((rule) => {
             const category = categories.find((c) => c.id === rule.categoryId)!;
-            const wallet = wallets.find((w) => w.id === rule.walletId)!;
+            const walletNames = [rule.walletId, ...rule.alsoWalletIds]
+              .map((id) => wallets.find((w) => w.id === id)!.name)
+              .join(" و");
             return (
               <li key={rule.id} className="flex flex-wrap items-center gap-x-3 py-3">
                 <span aria-hidden className="text-2xl">
@@ -53,7 +55,7 @@ export default async function RecurringPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium wrap-anywhere">{rule.name}</p>
                   <p className="text-sm text-muted">
-                    يوم {rule.dayOfMonth} كل شهر، {rule.kind === "income" ? "في" : "من"} {wallet.name}،{" "}
+                    يوم {rule.dayOfMonth} كل شهر، {rule.kind === "income" ? "في" : "من"} {walletNames}،{" "}
                     {rule.mode === "auto" ? "بتتسجل لوحدها" : "بتستنى تأكيدك"}
                   </p>
                   <p className="text-sm text-muted">

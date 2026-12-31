@@ -135,6 +135,11 @@ export const transaction = pgTable(
     walletId: uuid("wallet_id")
       .notNull()
       .references(() => wallet.id),
+    /**
+     * Other wallets that hold the same money, such as an envelope inside a savings account.
+     * Their balances move by the full amount too, but it is still a single expense or income.
+     */
+    alsoWalletIds: uuid("also_wallet_ids").array().notNull().default([]),
     /** The wallet that receives the money. Transfers only. */
     toWalletId: uuid("to_wallet_id").references(() => wallet.id),
     categoryId: uuid("category_id").references(() => category.id),
@@ -166,6 +171,8 @@ export const recurring = pgTable(
     walletId: uuid("wallet_id")
       .notNull()
       .references(() => wallet.id),
+    /** Same meaning as in transaction. */
+    alsoWalletIds: uuid("also_wallet_ids").array().notNull().default([]),
     categoryId: uuid("category_id")
       .notNull()
       .references(() => category.id),

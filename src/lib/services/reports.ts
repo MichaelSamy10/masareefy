@@ -1,10 +1,10 @@
-import { and, desc, eq, gte, lte, min, sum } from "drizzle-orm";
+import { and, desc, eq, gte, lte, min, sql, sum } from "drizzle-orm";
 import { addMonths, monthEnd, monthOf, monthStart, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { transaction, wallet } from "@/lib/db/schema";
+import { transaction } from "@/lib/db/schema";
 
 export type SpendingReport = {
-  /** Only wallets that count in the total, like byCategory. */
+  /** Only money in a wallet that counts in the total, like byCategory. */
   total: number;
   /** Highest spending first. */
   byCategory: { categoryId: string; amount: number }[];
@@ -25,24 +25,38 @@ export async function monthlySpending(
     gte(transaction.date, monthStart(month)),
     lte(transaction.date, monthEnd(month)),
   );
+  // Written with table names so the subquery does not mix its columns with the outer ones
+  const counted = sql`exists (
+    select 1 from "wallet" w
+    where w.in_total
+      and (w.id = "transaction"."wallet_id" or w.id = any("transaction"."also_wallet_ids")))`;
   const [categories, wallets] = await Promise.all([
     db
       .select({ categoryId: transaction.categoryId, amount })
       .from(transaction)
-      .innerJoin(wallet, eq(wallet.id, transaction.walletId))
-      .where(and(inMonth, eq(wallet.inTotal, true)))
+      .where(and(inMonth, counted))
       .groupBy(transaction.categoryId)
       .orderBy(desc(sum(transaction.amount)), transaction.categoryId),
     db
-      .select({ walletId: transaction.walletId, amount })
+      .select({
+        walletId: transaction.walletId,
+        alsoWalletIds: transaction.alsoWalletIds,
+        amount,
+      })
       .from(transaction)
       .where(inMonth)
-      .groupBy(transaction.walletId),
+      .groupBy(transaction.walletId, transaction.alsoWalletIds),
   ]);
+  const byWallet: Record<string, number> = {};
+  for (const row of wallets) {
+    for (const id of [row.walletId, ...row.alsoWalletIds]) {
+      byWallet[id] = (byWallet[id] ?? 0) + row.amount;
+    }
+  }
   return {
     total: categories.reduce((total, row) => total + row.amount, 0),
     byCategory: categories.map((row) => ({ categoryId: row.categoryId!, amount: row.amount })),
-    byWallet: Object.fromEntries(wallets.map((row) => [row.walletId, row.amount])),
+    byWallet,
   };
 }
 

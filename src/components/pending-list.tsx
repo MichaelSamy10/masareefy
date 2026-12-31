@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { formatMoney, toInput } from "@/lib/money";
 import type { CategoryView, PendingReason, PendingView, WalletView } from "@/lib/types";
 import { ActionForm } from "./action-form";
-import { AmountField, CategoryPicker, Field, WalletSelect } from "./fields";
+import { AmountField, CategoryPicker, Field, WalletPicker } from "./fields";
 import { Modal } from "./modal";
 
 const REASONS: Record<PendingReason, string> = {
@@ -56,10 +56,11 @@ export function PendingList({ pending, ...props }: Props & { pending: PendingVie
 function ConfirmForm({ item, wallets, categories, today }: Props & { item: PendingView }) {
   const usable = wallets.filter((w) => !w.archived);
   const { recurring } = item;
-  const [walletId, setWalletId] = useState(
-    usable.some((w) => w.id === recurring.walletId) ? recurring.walletId : "",
+  const [walletIds, setWalletIds] = useState(() =>
+    [recurring.walletId, ...recurring.alsoWalletIds].filter((id) =>
+      usable.some((w) => w.id === id),
+    ),
   );
-  const wallet = usable.find((w) => w.id === walletId);
   return (
     <ActionForm
       action={confirmOccurrence}
@@ -67,17 +68,13 @@ function ConfirmForm({ item, wallets, categories, today }: Props & { item: Pendi
       submit={recurring.kind === "income" ? "أكد الاستلام" : "أكد الدفع"}
     >
       <AmountField defaultValue={toInput(recurring.amount)} />
-      <WalletSelect
-        label={recurring.kind === "income" ? "في محفظة" : "من محفظة"}
+      <WalletPicker
+        kind={recurring.kind}
         wallets={usable}
-        value={walletId}
-        onChange={setWalletId}
+        value={walletIds}
+        onChange={setWalletIds}
+        showBalance
       />
-      {wallet && recurring.kind === "expense" && (
-        <p className="-mt-2 text-sm text-muted">
-          الرصيد المتاح <span className="num">{formatMoney(wallet.balance)}</span>
-        </p>
-      )}
       <CategoryPicker
         kind={recurring.kind}
         categories={categories.filter((c) => !c.archived)}
