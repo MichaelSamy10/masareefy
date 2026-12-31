@@ -97,7 +97,7 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
         ) : (
           <p className="mt-3 text-muted">
             {Object.keys(report.byWallet).length
-              ? "مصاريف الشهر ده كلها من محافظ مش محسوبة في الإجمالي."
+              ? "مصاريف الشهر ده كلها من محافظ مؤرشفة أو مش محسوبة في الإجمالي."
               : `مفيش مصاريف في ${formatMonth(month)}. أول ما تسجل مصروف، هيظهر الترتيب هنا.`}
           </p>
         )}

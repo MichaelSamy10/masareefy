@@ -163,6 +163,31 @@ describe("spending from a wallet left out of the total", () => {
   });
 });
 
+describe("what counts as monthly spending", () => {
+  it("ignores transfers, whichever wallets are open", async () => {
+    const u = await testUser(db);
+    await setWalletInTotal(db, u.id, u.bank, false);
+    const transfer = { kind: "transfer" as const, categoryId: null };
+    await createTransaction(db, u.id, expense(u, 5_000, { ...transfer, toWalletId: u.bank }));
+    await createTransaction(
+      db,
+      u.id,
+      expense(u, 7_000, { ...transfer, walletId: u.bank, toWalletId: u.cash }),
+    );
+    expect(await monthlySpending(db, u.id, month)).toEqual({ total: 0, byCategory: [], byWallet: {} });
+  });
+
+  it("ignores spending from archived wallets until they are restored", async () => {
+    const u = await testUser(db);
+    await createTransaction(db, u.id, expense(u, 10_000));
+    await createTransaction(db, u.id, expense(u, 40_000, { walletId: u.bank }));
+    await setWalletArchived(db, u.id, u.bank, true);
+    expect((await monthlySpending(db, u.id, month)).total).toBe(10_000);
+    await setWalletArchived(db, u.id, u.bank, false);
+    expect((await monthlySpending(db, u.id, month)).total).toBe(50_000);
+  });
+});
+
 describe("the same money in two wallets", () => {
   it("moves both balances and counts as one expense, through edits and deletion", async () => {
     const u = await testUser(db);

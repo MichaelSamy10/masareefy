@@ -4,7 +4,7 @@ import type { Db } from "@/lib/db";
 import { transaction } from "@/lib/db/schema";
 
 export type SpendingReport = {
-  /** Only money in a wallet that counts in the total, like byCategory. */
+  /** Only money in an active wallet that counts in the total, like byCategory. */
   total: number;
   /** Highest spending first. */
   byCategory: { categoryId: string; amount: number }[];
@@ -28,7 +28,7 @@ export async function monthlySpending(
   // Written with table names so the subquery does not mix its columns with the outer ones
   const counted = sql`exists (
     select 1 from "wallet" w
-    where w.in_total
+    where w.in_total and w.archived_at is null
       and (w.id = "transaction"."wallet_id" or w.id = any("transaction"."also_wallet_ids")))`;
   const [categories, wallets] = await Promise.all([
     db
