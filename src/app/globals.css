@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Dark when chosen, or when the device is dark and nothing was chosen. */
+@custom-variant dark {
+  [data-theme="dark"] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) & {
+      @slot;
+    }
+  }
+}
+
 /* Each color has a light then a dark value. The browser picks by color-scheme. */
 :root {
   color-scheme: light dark;
