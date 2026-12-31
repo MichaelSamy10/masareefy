@@ -21,7 +21,7 @@ import {
   updateTransaction,
   type TransactionInput,
 } from "@/lib/services/transactions";
-import { createWallet, listWallets, reorderWallets, setWalletArchived, setWalletInTotal, updateWallet } from "@/lib/services/wallets";
+import { adjustBalance, createWallet, listWallets, reorderWallets, setWalletArchived, setWalletInTotal, updateWallet } from "@/lib/services/wallets";
 import { totalBalance } from "@/lib/total";
 import { testDb, testUser } from "./helpers";
 
@@ -239,6 +239,29 @@ describe("the same money in two wallets", () => {
     await expect(
       createTransaction(db, u.id, expense(u, 1, { alsoWalletIds: [other.bank] })),
     ).rejects.toThrow("مش موجودة");
+  });
+});
+
+describe("balance correction", () => {
+  it("sets the balance both ways without counting as income or spending", async () => {
+    const [u, other] = [await testUser(db), await testUser(db)];
+    await adjustBalance(db, u.id, u.cash, { balance: 130_000, note: "منسية" });
+    await adjustBalance(db, u.id, u.bank, { balance: 450_000, note: "" });
+    expect([await u.balance(u.cash), await u.balance(u.bank)]).toEqual([130_000, 450_000]);
+    expect(await monthlySpending(db, u.id, month)).toEqual({ total: 0, byCategory: [], byWallet: {} });
+
+    const rows = await listTransactions(db, u.id, { month, walletId: u.cash });
+    expect(rows).toMatchObject([
+      { kind: "income", adjustment: true, amount: 30_000, categoryId: null, note: "منسية" },
+    ]);
+    await expect(updateTransaction(db, u.id, rows[0].id, expense(u, 1))).rejects.toThrow("امسحه");
+    await expect(adjustBalance(db, u.id, u.cash, { balance: 130_000, note: "" })).rejects.toThrow("مفيش فرق");
+    await expect(adjustBalance(db, u.id, other.cash, { balance: 1, note: "" })).rejects.toThrow("مش موجودة");
+
+    await deleteTransaction(db, u.id, rows[0].id);
+    expect(await u.balance(u.cash)).toBe(100_000);
+    await setWalletArchived(db, u.id, u.cash, true);
+    await expect(adjustBalance(db, u.id, u.cash, { balance: 1, note: "" })).rejects.toThrow("مؤرشفة");
   });
 });
 

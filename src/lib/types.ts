@@ -24,6 +24,8 @@ export type CategoryView = {
 export type TransactionView = {
   id: string;
   kind: TransactionKind;
+  /** A balance correction, not real income or spending. */
+  adjustment: boolean;
   amount: number;
   walletId: string;
   /** Other wallets that hold the same money. Counted once in totals. */

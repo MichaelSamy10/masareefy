@@ -74,11 +74,11 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           <ul className="divide-y divide-line rounded-2xl bg-surface px-4">
             {items.map((t) => {
               const category = categories.find((c) => c.id === t.categoryId);
-              const title = category?.name ?? "تحويل";
+              const title = category?.name ?? (t.adjustment ? "تعديل رصيد" : "تحويل");
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-x-3 py-3">
                   <span aria-hidden className="text-2xl">
-                    {category?.emoji ?? "🔁"}
+                    {category?.emoji ?? (t.adjustment ? "⚖️" : "🔁")}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{title}</p>
@@ -91,21 +91,23 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                       <p className="mt-0.5 text-sm wrap-anywhere whitespace-pre-line">{t.note}</p>
                     )}
                   </div>
-                  <SignedAmount kind={t.kind} amount={t.amount} />
+                  <SignedAmount kind={t.kind} amount={t.amount} adjustment={t.adjustment} />
                   <div className="flex max-sm:w-full max-sm:justify-end">
-                    <Modal
-                      trigger="تعديل"
-                      triggerClassName="btn-text"
-                      triggerLabel={`تعديل ${title} ${formatMoney(t.amount)}`}
-                      title="تعديل العملية"
-                    >
-                      <TransactionForm
-                        wallets={wallets}
-                        categories={categories}
-                        today={today()}
-                        transaction={t}
-                      />
-                    </Modal>
+                    {!t.adjustment && (
+                      <Modal
+                        trigger="تعديل"
+                        triggerClassName="btn-text"
+                        triggerLabel={`تعديل ${title} ${formatMoney(t.amount)}`}
+                        title="تعديل العملية"
+                      >
+                        <TransactionForm
+                          wallets={wallets}
+                          categories={categories}
+                          today={today()}
+                          transaction={t}
+                        />
+                      </Modal>
+                    )}
                     <Modal
                       trigger="مسح"
                       triggerClassName="btn-text text-danger"

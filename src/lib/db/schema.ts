@@ -131,6 +131,11 @@ export const transaction = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: userId(),
     kind: transactionKind("kind").notNull(),
+    /**
+     * A correction of the wallet's balance. The kind only gives its direction: it has no category
+     * and is never counted as income or spending.
+     */
+    adjustment: boolean("adjustment").notNull().default(false),
     amount: piastres("amount").notNull(),
     walletId: uuid("wallet_id")
       .notNull()
@@ -154,8 +159,8 @@ export const transaction = pgTable(
     check("transaction_amount_positive", sql`${t.amount} > 0`),
     check(
       "transaction_shape",
-      sql`(${t.kind} = 'transfer' and ${t.toWalletId} is not null and ${t.toWalletId} <> ${t.walletId} and ${t.categoryId} is null)
-        or (${t.kind} <> 'transfer' and ${t.toWalletId} is null and ${t.categoryId} is not null)`,
+      sql`(${t.kind} = 'transfer' and ${t.toWalletId} is not null and ${t.toWalletId} <> ${t.walletId} and ${t.categoryId} is null and not ${t.adjustment})
+        or (${t.kind} <> 'transfer' and ${t.toWalletId} is null and (${t.categoryId} is null) = ${t.adjustment})`,
     ),
   ],
 );

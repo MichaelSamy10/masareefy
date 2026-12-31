@@ -3,6 +3,7 @@ import type { Db } from "@/lib/db";
 import { transaction, wallet } from "@/lib/db/schema";
 import { AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
+import { today } from "@/lib/dates";
 import type { WalletView } from "@/lib/types";
 
 /** Balance = opening balance + money in - money out. Not stored, so it always matches the transactions.
@@ -80,6 +81,31 @@ export async function updateWallet(db: Db, userId: string, id: string, input: Wa
     await lockWallets(tx, userId, [id]);
     await tx.update(wallet).set(input).where(eq(wallet.id, id));
     await assertNotNegative(tx, [id]);
+  });
+}
+
+/** Records the difference between the current balance and the real one, dated today. */
+export async function adjustBalance(
+  db: Db,
+  userId: string,
+  id: string,
+  { balance: actual, note }: { balance: number; note: string },
+) {
+  await db.transaction(async (tx) => {
+    const locked = await lockWallets(tx, userId, [id]);
+    if (locked.get(id)!.archivedAt) throw new AppError("المحفظة دي مؤرشفة. رجعها الأول.");
+    const [row] = await tx.select({ balance }).from(wallet).where(eq(wallet.id, id));
+    const difference = actual - row.balance;
+    if (!difference) throw new AppError("الرصيد مظبوط، مفيش فرق يتسجل.");
+    await tx.insert(transaction).values({
+      userId,
+      kind: difference > 0 ? "income" : "expense",
+      adjustment: true,
+      amount: Math.abs(difference),
+      walletId: id,
+      note,
+      date: today(),
+    });
   });
 }
 

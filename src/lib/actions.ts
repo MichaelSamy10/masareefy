@@ -64,6 +64,11 @@ const walletSchema = z.object({
   openingBalance: money(0, "اكتب رصيد صحيح، أو 0 لو المحفظة فاضية."),
 });
 
+const balanceSchema = z.object({
+  balance: money(0, "اكتب الرصيد اللي معاك فعلًا، أو 0 لو المحفظة فاضية."),
+  note,
+});
+
 const emoji = z
   .string()
   .trim()
@@ -134,6 +139,12 @@ export async function saveWallet(form: FormData) {
     if (existing) await wallets.updateWallet(db, userId, existing, input);
     else await wallets.createWallet(db, userId, input);
   });
+}
+
+export async function adjustBalance(form: FormData) {
+  return run(({ db, userId }) =>
+    wallets.adjustBalance(db, userId, id.parse(form.get("id")), balanceSchema.parse(fields(form))),
+  );
 }
 
 export async function archiveWallet(form: FormData) {

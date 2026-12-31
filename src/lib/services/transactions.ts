@@ -91,6 +91,9 @@ export async function updateTransaction(db: Db, userId: string, id: string, raw:
   await db.transaction(async (tx) => {
     const input = values(raw);
     const previous = await lockTransaction(tx, userId, id);
+    if (previous.adjustment) {
+      throw new AppError("تعديل الرصيد ما بيتعدلش. امسحه وظبط الرصيد تاني.");
+    }
     const touched = await validate(tx, userId, input, previous);
     await tx.update(transaction).set(input).where(eq(transaction.id, id));
     await assertNotNegative(tx, touched);
@@ -119,6 +122,7 @@ export async function listTransactions(
     .select({
       id: transaction.id,
       kind: transaction.kind,
+      adjustment: transaction.adjustment,
       amount: transaction.amount,
       walletId: transaction.walletId,
       alsoWalletIds: transaction.alsoWalletIds,

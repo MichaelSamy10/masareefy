@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
+import { BalanceForm } from "@/components/balance-form";
 import { Modal } from "@/components/modal";
 import { SortableWallets } from "@/components/sortable-wallets";
 import { TotalBalance } from "@/components/total-balance";
@@ -40,7 +41,10 @@ export default async function WalletsPage() {
           card: (
             <WalletNote wallet={wallet}>
               <WalletTotalSwitch id={wallet.id} name={wallet.name} inTotal={wallet.inTotal} />
-              <div className="-mx-2 -mb-3 flex">
+              <div className="-mx-2 -mb-3 flex flex-wrap">
+                <Modal trigger="ظبط الرصيد" triggerClassName={onNote} triggerLabel={`ظبط رصيد ${wallet.name}`} title={`ظبط رصيد ${wallet.name}`}>
+                  <BalanceForm wallet={wallet} />
+                </Modal>
                 <Modal trigger="تعديل" triggerClassName={onNote} triggerLabel={`تعديل ${wallet.name}`} title="تعديل المحفظة">
                   <WalletForm wallet={wallet} />
                 </Modal>

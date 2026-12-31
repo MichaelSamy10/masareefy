@@ -12,7 +12,7 @@ export type SpendingReport = {
   byWallet: Record<string, number>;
 };
 
-/** Spending for the month. Transfers and income are not counted. */
+/** Spending for the month. Transfers, balance corrections and income are not counted. */
 export async function monthlySpending(
   db: Db,
   userId: string,
@@ -22,6 +22,7 @@ export async function monthlySpending(
   const inMonth = and(
     eq(transaction.userId, userId),
     eq(transaction.kind, "expense"),
+    eq(transaction.adjustment, false),
     gte(transaction.date, monthStart(month)),
     lte(transaction.date, monthEnd(month)),
   );

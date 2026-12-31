@@ -1,0 +1,4 @@
+ALTER TABLE "transaction" DROP CONSTRAINT "transaction_shape";--> statement-breakpoint
+ALTER TABLE "transaction" ADD COLUMN "adjustment" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "transaction" ADD CONSTRAINT "transaction_shape" CHECK (("transaction"."kind" = 'transfer' and "transaction"."to_wallet_id" is not null and "transaction"."to_wallet_id" <> "transaction"."wallet_id" and "transaction"."category_id" is null and not "transaction"."adjustment")
+        or ("transaction"."kind" <> 'transfer' and "transaction"."to_wallet_id" is null and ("transaction"."category_id" is null) = "transaction"."adjustment"));
