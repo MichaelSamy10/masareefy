@@ -47,7 +47,7 @@ export default async function WalletsPage() {
                 <Modal trigger="أرشفة" triggerClassName={onNote} triggerLabel={`أرشفة ${wallet.name}`} title={`أرشفة ${wallet.name}`}>
                   <div className="mb-5 space-y-2">
                     <p>
-                      هتختفي من القائمة ومن العمليات الجديدة، وعملياتها القديمة هتفضل محسوبة. تقدر ترجعها في أي وقت.
+                      هتختفي من القائمة ومن العمليات الجديدة، وعملياتها القديمة هتفضل محفوظة، بس مصاريفها مش هتتحسب في مصاريف الشهور. تقدر ترجعها في أي وقت.
                     </p>
                     {wallet.balance > 0 && (
                       <p>لسه فيها {formatMoney(wallet.balance)}. لو هتستخدمهم، حولهم لمحفظة تانية الأول.</p>

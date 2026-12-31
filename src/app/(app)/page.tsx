@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { CategoryChart, EmptyCategoryChart } from "@/components/category-chart";
 import { Filters } from "@/components/filters";
 import { Modal } from "@/components/modal";
 import { PendingList } from "@/components/pending-list";
@@ -6,7 +6,7 @@ import { TotalBalance } from "@/components/total-balance";
 import { WalletForm } from "@/components/wallet-form";
 import { WalletNote } from "@/components/wallet-note";
 import { formatMonth, isMonth, monthOf, today } from "@/lib/dates";
-import { formatMoney, formatNumber } from "@/lib/money";
+import { formatNumber } from "@/lib/money";
 import { listCategories } from "@/lib/services/categories";
 import { listPending } from "@/lib/services/recurring";
 import { availableMonths, monthlySpending } from "@/lib/services/reports";
@@ -41,7 +41,6 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
   }
 
   const shown = wallets.filter((w) => !w.archived || report.byWallet[w.id]);
-  const largest = report.byCategory[0]?.amount ?? 0;
 
   return (
     <>
@@ -60,46 +59,22 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
 
       <section aria-labelledby="ranking-title" className="rounded-2xl bg-surface p-5 sm:p-6">
         <h2 id="ranking-title" className="text-lg font-semibold">
-          أكتر حاجة صرفت فيها
+          مصاريفك حسب التصنيف
         </h2>
         {report.byCategory.length ? (
-          <ol className="mt-3">
-            {report.byCategory.map(({ categoryId, amount }) => {
-              const category = categories.find((c) => c.id === categoryId)!;
-              const share = (amount / report.total) * 100;
-              return (
-                <li key={categoryId}>
-                  <Link
-                    href={`/transactions?month=${month}&category=${categoryId}`}
-                    className="group block rounded-lg py-2.5"
-                  >
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-                      <span className="font-medium group-hover:underline">
-                        <span aria-hidden>{category.emoji}</span> {category.name}
-                      </span>
-                      <span>
-                        <span className="num font-semibold">{formatMoney(amount)}</span>{" "}
-                        <span className="num inline-block min-w-12 text-end text-sm text-muted">
-                          {share < 1 ? "<1" : Math.round(share)}%
-                        </span>
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className="mt-1.5 block h-2.5 min-w-1 rounded-e bg-brand"
-                      style={{ width: `${(amount / largest) * 100}%` }}
-                    />
-                  </Link>
-                </li>
-              );
+          <CategoryChart
+            month={month}
+            rows={report.byCategory.map(({ categoryId, amount }) => {
+              const { id, emoji, name } = categories.find((c) => c.id === categoryId)!;
+              return { id, emoji, name, amount };
             })}
-          </ol>
+          />
         ) : (
-          <p className="mt-3 text-muted">
+          <EmptyCategoryChart>
             {Object.keys(report.byWallet).length
               ? "مصاريف الشهر ده كلها من محافظ مؤرشفة أو مش محسوبة في الإجمالي."
-              : `مفيش مصاريف في ${formatMonth(month)}. أول ما تسجل مصروف، هيظهر الترتيب هنا.`}
-          </p>
+              : `مفيش مصاريف في ${formatMonth(month)}. أول ما تسجل مصروف، الدايرة هتتقسم على تصنيفاتك وتوريك فلوسك راحت فين.`}
+          </EmptyCategoryChart>
         )}
       </section>
 

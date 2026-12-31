@@ -27,6 +27,12 @@
   --gain: light-dark(#2a6b3c, #8fcf9f);
   --danger: light-dark(#a8321f, #f2a08f);
   --notice: light-dark(#fbeecb, #3a3118);
+  /* Chart shades, strongest first */
+  --rank-1: light-dark(#0a4452, #c4ecf4);
+  --rank-2: light-dark(#0e6475, #93d3e0);
+  --rank-3: light-dark(#2a8092, #66b3c3);
+  --rank-4: light-dark(#4f9bac, #4793a3);
+  --rank-5: light-dark(#79b5c3, #347584);
 }
 [data-theme="light"] {
   color-scheme: light;
