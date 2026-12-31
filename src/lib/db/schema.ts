@@ -100,6 +100,8 @@ export const wallet = pgTable(
     openingBalance: piastres("opening_balance").notNull().default(0),
     /** Whether the balance counts in the total of all wallets. */
     inTotal: boolean("in_total").notNull().default(true),
+    /** Place in the order the user chose, lowest first. */
+    position: integer("position").notNull().default(0),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),
   },

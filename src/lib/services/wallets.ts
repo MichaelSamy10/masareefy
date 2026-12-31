@@ -16,13 +16,13 @@ const balance = sql<number>`"wallet"."opening_balance" + coalesce((
   where t.wallet_id = "wallet"."id" or t.to_wallet_id = "wallet"."id"
 ), 0)`.mapWith(Number);
 
-/** All of the user's wallets, archived ones included. */
+/** All of the user's wallets in the order they chose, archived ones included. */
 export async function listWallets(db: Db, userId: string): Promise<WalletView[]> {
   const rows = await db
     .select({ wallet, balance })
     .from(wallet)
     .where(eq(wallet.userId, userId))
-    .orderBy(asc(wallet.createdAt), asc(wallet.id));
+    .orderBy(asc(wallet.position), asc(wallet.createdAt), asc(wallet.id));
   return rows.map(({ wallet: w, balance }) => ({
     id: w.id,
     name: w.name,
@@ -65,7 +65,11 @@ export async function assertNotNegative(tx: Db, ids: string[]) {
 export type WalletInput = { name: string; color: string; openingBalance: number };
 
 export async function createWallet(db: Db, userId: string, input: WalletInput) {
-  await db.insert(wallet).values({ userId, ...input });
+  const last = db
+    .select({ position: sql`coalesce(max(${wallet.position}), -1) + 1` })
+    .from(wallet)
+    .where(eq(wallet.userId, userId));
+  await db.insert(wallet).values({ userId, ...input, position: sql`(${last})` });
 }
 
 export async function updateWallet(db: Db, userId: string, id: string, input: WalletInput) {
@@ -92,4 +96,19 @@ export async function setWalletInTotal(db: Db, userId: string, id: string, inTot
     .where(and(eq(wallet.id, id), eq(wallet.userId, userId)))
     .returning({ id: wallet.id });
   if (!rows.length) throw new AppError("المحفظة مش موجودة.");
+}
+
+/** Saves a new order. Wallets missing from the list, such as archived ones, go after it. */
+export async function reorderWallets(db: Db, userId: string, ids: string[]) {
+  await db.transaction(async (tx) => {
+    const all = (await listWallets(tx, userId)).map((w) => w.id);
+    if (new Set(ids).size !== ids.length || ids.some((id) => !all.includes(id))) {
+      throw new AppError("المحافظ اتغيرت. حدث الصفحة ورتبها تاني.");
+    }
+    await lockWallets(tx, userId, all);
+    const order = [...ids, ...all.filter((id) => !ids.includes(id))];
+    for (const [position, id] of order.entries()) {
+      await tx.update(wallet).set({ position }).where(eq(wallet.id, id));
+    }
+  });
 }

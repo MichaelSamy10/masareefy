@@ -16,7 +16,7 @@ export function WalletNote({ wallet, spent, children }: {
       className="relative isolate flex min-h-40 flex-col overflow-hidden rounded-md p-5 text-white"
     >
       <Rosette seed={seed} className="absolute -left-12 top-1/2 -z-10 size-60 -translate-y-1/2 opacity-30" />
-      <h3 className="font-medium wrap-anywhere">
+      <h3 className="pe-10 font-medium wrap-anywhere">
         {wallet.name}
         {wallet.archived && " (مؤرشفة)"}
       </h3>

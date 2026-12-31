@@ -21,7 +21,7 @@ import {
   updateTransaction,
   type TransactionInput,
 } from "@/lib/services/transactions";
-import { listWallets, setWalletArchived, setWalletInTotal, updateWallet } from "@/lib/services/wallets";
+import { createWallet, listWallets, reorderWallets, setWalletArchived, setWalletInTotal, updateWallet } from "@/lib/services/wallets";
 import { totalBalance } from "@/lib/total";
 import { testDb, testUser } from "./helpers";
 
@@ -146,6 +146,21 @@ describe("total balance", () => {
     await setWalletInTotal(db, u.id, u.bank, true);
     await setWalletArchived(db, u.id, u.cash, true);
     expect(await total()).toBe(500_000);
+  });
+});
+
+describe("wallet order", () => {
+  it("saves the order, adds new wallets last, and rejects other users' wallets", async () => {
+    const [u, other] = [await testUser(db), await testUser(db)];
+    const names = async () => (await listWallets(db, u.id)).map((w) => w.name);
+    expect(await names()).toEqual(["كاش", "بنك"]);
+    await reorderWallets(db, u.id, [u.bank, u.cash]);
+    await createWallet(db, u.id, { name: "موبايل", color: "pink", openingBalance: 0 });
+    expect(await names()).toEqual(["بنك", "كاش", "موبايل"]);
+    await reorderWallets(db, u.id, [u.cash]);
+    expect(await names()).toEqual(["كاش", "بنك", "موبايل"]);
+    await expect(reorderWallets(db, u.id, [other.cash, u.cash])).rejects.toThrow("اتغيرت");
+    await expect(reorderWallets(db, u.id, [u.cash, u.cash])).rejects.toThrow("اتغيرت");
   });
 });
 

@@ -152,6 +152,12 @@ export async function setWalletInTotal(form: FormData) {
   );
 }
 
+export async function reorderWallets(ids: string[]) {
+  return run(({ db, userId }) =>
+    wallets.reorderWallets(db, userId, z.array(id).min(1).max(500).parse(ids)),
+  );
+}
+
 export async function saveCategory(form: FormData) {
   return run(async ({ db, userId }) => {
     const input = categorySchema.parse(fields(form));

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { Modal } from "@/components/modal";
+import { SortableWallets } from "@/components/sortable-wallets";
 import { TotalBalance } from "@/components/total-balance";
 import { WalletForm } from "@/components/wallet-form";
 import { WalletNote } from "@/components/wallet-note";
@@ -32,29 +33,33 @@ export default async function WalletsPage() {
       {!active.length && (
         <p className="text-muted">مفيش محافظ. ضيف الكاش أو الحساب الجاري عشان تبدأ تسجل.</p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {active.map((wallet) => (
-          <WalletNote key={wallet.id} wallet={wallet}>
-            <WalletTotalSwitch id={wallet.id} name={wallet.name} inTotal={wallet.inTotal} />
-            <div className="-mx-2 -mb-3 flex">
-              <Modal trigger="تعديل" triggerClassName={onNote} triggerLabel={`تعديل ${wallet.name}`} title="تعديل المحفظة">
-                <WalletForm wallet={wallet} />
-              </Modal>
-              <Modal trigger="أرشفة" triggerClassName={onNote} triggerLabel={`أرشفة ${wallet.name}`} title={`أرشفة ${wallet.name}`}>
-                <div className="mb-5 space-y-2">
-                  <p>
-                    هتختفي من القائمة ومن العمليات الجديدة، وعملياتها القديمة هتفضل محسوبة. تقدر ترجعها في أي وقت.
-                  </p>
-                  {wallet.balance > 0 && (
-                    <p>لسه فيها {formatMoney(wallet.balance)}. لو هتستخدمهم، حولهم لمحفظة تانية الأول.</p>
-                  )}
-                </div>
-                <ActionForm action={archiveWallet} hidden={{ id: wallet.id }} submit="أرشف المحفظة" />
-              </Modal>
-            </div>
-          </WalletNote>
-        ))}
-      </div>
+      <SortableWallets
+        items={active.map((wallet) => ({
+          id: wallet.id,
+          name: wallet.name,
+          card: (
+            <WalletNote wallet={wallet}>
+              <WalletTotalSwitch id={wallet.id} name={wallet.name} inTotal={wallet.inTotal} />
+              <div className="-mx-2 -mb-3 flex">
+                <Modal trigger="تعديل" triggerClassName={onNote} triggerLabel={`تعديل ${wallet.name}`} title="تعديل المحفظة">
+                  <WalletForm wallet={wallet} />
+                </Modal>
+                <Modal trigger="أرشفة" triggerClassName={onNote} triggerLabel={`أرشفة ${wallet.name}`} title={`أرشفة ${wallet.name}`}>
+                  <div className="mb-5 space-y-2">
+                    <p>
+                      هتختفي من القائمة ومن العمليات الجديدة، وعملياتها القديمة هتفضل محسوبة. تقدر ترجعها في أي وقت.
+                    </p>
+                    {wallet.balance > 0 && (
+                      <p>لسه فيها {formatMoney(wallet.balance)}. لو هتستخدمهم، حولهم لمحفظة تانية الأول.</p>
+                    )}
+                  </div>
+                  <ActionForm action={archiveWallet} hidden={{ id: wallet.id }} submit="أرشف المحفظة" />
+                </Modal>
+              </div>
+            </WalletNote>
+          ),
+        }))}
+      />
       {archived.length > 0 && (
         <section aria-labelledby="archived-title">
           <h2 id="archived-title" className="mb-2 text-lg font-semibold">

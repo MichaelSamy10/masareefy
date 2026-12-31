@@ -15,6 +15,13 @@
       "when": 1798723553226,
       "tag": "0001_wallet_in_total",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798723904057,
+      "tag": "0002_wallet_position",
+      "breakpoints": true
     }
   ]
 }
