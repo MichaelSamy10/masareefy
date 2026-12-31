@@ -13,10 +13,17 @@ function requireEnv(name: string): string {
   return value;
 }
 
+/** على Vercel بيستخدم الدومين الأساسي لو BETTER_AUTH_URL مش متحدد. */
+function siteUrl(): string {
+  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (!process.env.BETTER_AUTH_URL && domain) return `https://${domain}`;
+  return requireEnv("BETTER_AUTH_URL");
+}
+
 function createAuth() {
   return betterAuth({
     appName: "Masareefy",
-    baseURL: requireEnv("BETTER_AUTH_URL"),
+    baseURL: siteUrl(),
     secret: requireEnv("BETTER_AUTH_SECRET"),
     database: drizzleAdapter(getDb(), { provider: "pg", schema }),
     socialProviders: {

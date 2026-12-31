@@ -1,17 +1,14 @@
 # الإعداد والنشر
 
-محتاج ست قيم، موجودين كلهم في `.env.example`. على جهازك بتتحط في `.env.local`، وعلى الموقع بتتحط في إعدادات Vercel. الـ repo عام، فما ترفعش أي قيمة منهم عليه.
+الموقع بيشتغل على Vercel، وقاعدة البيانات Neon متوصلة من جواه. الـ repo عام، فما ترفعش أي مفتاح أو رابط قاعدة بيانات عليه.
 
-## 1. قاعدة البيانات (Neon)
+## 1. Vercel وقاعدة البيانات
 
-1. اعمل حساب ومشروع جديد على [neon.com](https://neon.com). اختار region قريبة، زي Frankfurt.
-2. من **Connect** انسخ الـ connection string وخيار **Connection pooling** متفعل.
-3. حطه في `DATABASE_URL`.
-4. اعمل الجداول:
+1. من [vercel.com/new](https://vercel.com/new) اختار الـ repo واعمل المشروع.
+2. من صفحة المشروع: **Storage** ثم **Create Database** ثم **Neon**. اختار region فرانكفورت، زي ما السيرفر متحدد في `vercel.json`.
+3. وصل قاعدة البيانات بالمشروع. `DATABASE_URL` بيتضاف لوحده.
 
-```bash
-npm run db:migrate
-```
+الجداول بتتعمل وتتحدث لوحدها مع كل نشر للموقع الأساسي (`scripts/migrate-on-deploy.mjs`). نسخ الـ preview ما بتلمسهاش.
 
 ## 2. الدخول بحساب Google
 
@@ -24,24 +21,24 @@ npm run db:migrate
 5. انسخ الـ Client ID في `GOOGLE_CLIENT_ID`، والـ Client secret في `GOOGLE_CLIENT_SECRET`.
 6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، لازم تضيف كل إيميل كـ test user كمان.
 
-## 3. باقي القيم
+## 3. المفاتيح
 
-- `BETTER_AUTH_SECRET`: مفتاح عشوائي. اعمل واحد لجهازك وواحد مختلف للموقع:
+في Vercel: **Settings** ثم **Environment Variables**، على بيئة Production:
 
-```bash
-openssl rand -base64 32
-```
+| الاسم | القيمة |
+|---|---|
+| `GOOGLE_CLIENT_ID` | من الخطوة 2 |
+| `GOOGLE_CLIENT_SECRET` | من الخطوة 2 |
+| `BETTER_AUTH_SECRET` | نص عشوائي 32 حرف أو أكتر، مثلًا من `openssl rand -base64 32` |
+| `ALLOWED_EMAILS` | الإيميلات المسموح لها، وبينها فاصلة. لو فاضية محدش يقدر يدخل |
 
-- `BETTER_AUTH_URL`: رابط الموقع من غير `/` في الآخر. على جهازك `http://localhost:3000`.
-- `ALLOWED_EMAILS`: الإيميلات المسموح لها، وبينها فاصلة. لو فاضية محدش يقدر يدخل.
+بعدها اعمل **Redeploy**. `BETTER_AUTH_URL` مش مطلوب على Vercel، إلا لو عايز رابط مختلف عن الدومين الأساسي.
 
-## 4. النشر على Vercel
+الدخول بيشتغل على الدومين الأساسي بس. نسخ الـ preview ليها روابط مختلفة مش مسجلة في Google.
 
-1. من [vercel.com/new](https://vercel.com/new) اختار الـ repo.
-2. قبل ما تضغط Deploy ضيف الست قيم في **Environment Variables**.
-3. بعد أول نشر، خد الدومين النهائي وحطه في `BETTER_AUTH_URL` وفي Google (الخطوة 2.4)، واعمل **Redeploy**.
+## 4. التشغيل على جهازك (اختياري)
 
-الدخول بيشتغل على الدومين الأساسي بس. نسخ الـ preview بتاعة Vercel ليها روابط مختلفة مش مسجلة في Google.
+املا كل القيم اللي في `.env.example` جوه `.env.local`. الأحسن تستخدم قاعدة بيانات منفصلة عن بتاعة الموقع، وتعمل جداولها بـ `npm run db:migrate`.
 
 ## تضيف أو تشيل حد
 
@@ -49,4 +46,4 @@ openssl rand -base64 32
 
 ## لو عدلت شكل قاعدة البيانات
 
-النشر مش بينفذ الـ migrations لوحده. شغل `npm run db:migrate` على قاعدة بيانات الموقع **قبل** ما ترفع الكود الجديد.
+شغل `npm run db:generate` وارفع ملف الـ migration الجديد مع الكود. هيتنفذ لوحده قبل بناء النسخة الجديدة، فخلي التعديل ما يكسرش النسخة القديمة اللي لسه شغالة وقتها.
