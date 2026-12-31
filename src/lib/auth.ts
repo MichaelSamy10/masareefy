@@ -2,10 +2,11 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { isAllowedEmail } from "./allowlist";
+import { eq } from "drizzle-orm";
+import { isAllowedEmail, isOwnerEmail } from "./allowlist";
 import { getDb } from "./db";
 import * as schema from "./db/schema";
-import { createDefaultCategories } from "./services/categories";
+import { prepareAccount } from "./services/account";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -39,7 +40,19 @@ function createAuth() {
         create: {
           // Email not on the list: the account is never created
           before: async (user) => isAllowedEmail(user.email) && user.emailVerified,
-          after: async (user) => createDefaultCategories(getDb(), user.id),
+        },
+      },
+      session: {
+        create: {
+          before: async ({ userId }) => {
+            const db = getDb();
+            const [user] = await db
+              .select({ email: schema.user.email })
+              .from(schema.user)
+              .where(eq(schema.user.id, userId));
+            if (!user || !isAllowedEmail(user.email)) return false;
+            await prepareAccount(db, userId, isOwnerEmail(user.email));
+          },
         },
       },
     },
