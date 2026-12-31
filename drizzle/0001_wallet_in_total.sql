@@ -1,0 +1,1 @@
+ALTER TABLE "wallet" ADD COLUMN "in_total" boolean DEFAULT true NOT NULL;

@@ -21,7 +21,8 @@ import {
   updateTransaction,
   type TransactionInput,
 } from "@/lib/services/transactions";
-import { setWalletArchived, updateWallet } from "@/lib/services/wallets";
+import { listWallets, setWalletArchived, setWalletInTotal, updateWallet } from "@/lib/services/wallets";
+import { totalBalance } from "@/lib/total";
 import { testDb, testUser } from "./helpers";
 
 let db: Db;
@@ -130,6 +131,21 @@ describe("reports", () => {
       addMonths(month, -1),
       addMonths(month, -2),
     ]);
+  });
+});
+
+describe("total balance", () => {
+  it("counts active wallets that are switched on, for the owner only", async () => {
+    const [u, other] = [await testUser(db), await testUser(db)];
+    const total = async () => totalBalance(await listWallets(db, u.id)).total;
+    expect(await total()).toBe(600_000);
+    await setWalletInTotal(db, u.id, u.bank, false);
+    expect(await total()).toBe(100_000);
+    expect(totalBalance(await listWallets(db, u.id)).excluded.map((w) => w.id)).toEqual([u.bank]);
+    await expect(setWalletInTotal(db, other.id, u.bank, true)).rejects.toThrow("مش موجودة");
+    await setWalletInTotal(db, u.id, u.bank, true);
+    await setWalletArchived(db, u.id, u.cash, true);
+    expect(await total()).toBe(500_000);
   });
 });
 

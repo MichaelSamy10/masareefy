@@ -9,6 +9,7 @@ export type WalletView = {
   color: string;
   openingBalance: number;
   balance: number;
+  inTotal: boolean;
   archived: boolean;
 };
 

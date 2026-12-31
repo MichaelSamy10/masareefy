@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/action-form";
 import { Modal } from "@/components/modal";
+import { TotalBalance } from "@/components/total-balance";
 import { WalletForm } from "@/components/wallet-form";
 import { WalletNote } from "@/components/wallet-note";
+import { WalletTotalSwitch } from "@/components/wallet-total-switch";
 import { archiveWallet, restoreWallet } from "@/lib/actions";
 import { formatMoney } from "@/lib/money";
 import { listWallets } from "@/lib/services/wallets";
@@ -26,12 +28,14 @@ export default async function WalletsPage() {
           <WalletForm />
         </Modal>
       </div>
+      {active.length > 0 && <TotalBalance wallets={wallets} />}
       {!active.length && (
         <p className="text-muted">مفيش محافظ. ضيف الكاش أو الحساب الجاري عشان تبدأ تسجل.</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {active.map((wallet) => (
           <WalletNote key={wallet.id} wallet={wallet}>
+            <WalletTotalSwitch id={wallet.id} name={wallet.name} inTotal={wallet.inTotal} />
             <div className="-mx-2 -mb-3 flex">
               <Modal trigger="تعديل" triggerClassName={onNote} triggerLabel={`تعديل ${wallet.name}`} title="تعديل المحفظة">
                 <WalletForm wallet={wallet} />

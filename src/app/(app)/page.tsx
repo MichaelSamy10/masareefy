@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Filters } from "@/components/filters";
 import { Modal } from "@/components/modal";
 import { PendingList } from "@/components/pending-list";
+import { TotalBalance } from "@/components/total-balance";
 import { WalletForm } from "@/components/wallet-form";
 import { WalletNote } from "@/components/wallet-note";
 import { formatMonth, isMonth, monthOf, today } from "@/lib/dates";
@@ -104,6 +105,9 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
         <h2 id="wallets-title" className="text-lg font-semibold">
           المحافظ
         </h2>
+        <div className="mt-2 mb-4">
+          <TotalBalance wallets={wallets} />
+        </div>
         <p className="mb-3 text-muted">الرصيد الحالي، واللي اتصرف من كل محفظة في {formatMonth(month)}.</p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((wallet) => (

@@ -8,6 +8,13 @@
       "when": 1798721022750,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798723553226,
+      "tag": "0001_wallet_in_total",
+      "breakpoints": true
     }
   ]
 }

@@ -98,6 +98,8 @@ export const wallet = pgTable(
     name: text("name").notNull(),
     color: text("color").notNull(),
     openingBalance: piastres("opening_balance").notNull().default(0),
+    /** Whether the balance counts in the total of all wallets. */
+    inTotal: boolean("in_total").notNull().default(true),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),
   },

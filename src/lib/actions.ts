@@ -141,6 +141,17 @@ export async function restoreWallet(form: FormData) {
   );
 }
 
+export async function setWalletInTotal(form: FormData) {
+  return run(({ db, userId }) =>
+    wallets.setWalletInTotal(
+      db,
+      userId,
+      id.parse(form.get("id")),
+      form.get("inTotal") === "true",
+    ),
+  );
+}
+
 export async function saveCategory(form: FormData) {
   return run(async ({ db, userId }) => {
     const input = categorySchema.parse(fields(form));

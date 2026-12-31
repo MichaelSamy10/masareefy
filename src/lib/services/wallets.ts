@@ -29,6 +29,7 @@ export async function listWallets(db: Db, userId: string): Promise<WalletView[]>
     color: w.color,
     openingBalance: w.openingBalance,
     balance,
+    inTotal: w.inTotal,
     archived: w.archivedAt !== null,
   }));
 }
@@ -79,6 +80,15 @@ export async function setWalletArchived(db: Db, userId: string, id: string, arch
   const rows = await db
     .update(wallet)
     .set({ archivedAt: archived ? new Date() : null })
+    .where(and(eq(wallet.id, id), eq(wallet.userId, userId)))
+    .returning({ id: wallet.id });
+  if (!rows.length) throw new AppError("المحفظة مش موجودة.");
+}
+
+export async function setWalletInTotal(db: Db, userId: string, id: string, inTotal: boolean) {
+  const rows = await db
+    .update(wallet)
+    .set({ inTotal })
     .where(and(eq(wallet.id, id), eq(wallet.userId, userId)))
     .returning({ id: wallet.id });
   if (!rows.length) throw new AppError("المحفظة مش موجودة.");
