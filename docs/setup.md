@@ -5,7 +5,7 @@
 ## 1. Vercel وقاعدة البيانات
 
 1. من [vercel.com/new](https://vercel.com/new) اختار الـ repo واعمل المشروع.
-2. من صفحة المشروع: **Storage** ثم **Create Database** ثم **Neon**. اختار region فرانكفورت، زي ما السيرفر متحدد في `vercel.json`.
+2. من صفحة المشروع: **Storage** ثم **Create Database** ثم **Neon**. لازم تكون في نفس region السيرفر المتحدد في `vercel.json` (حاليًا `iad1`، واشنطن)، وإلا كل صفحة هتبقى بطيئة.
 3. وصل قاعدة البيانات بالمشروع. `DATABASE_URL` بيتضاف لوحده.
 
 الجداول بتتعمل وتتحدث لوحدها مع كل نشر للموقع الأساسي (`scripts/migrate-on-deploy.mjs`). نسخ الـ preview ما بتلمسهاش.

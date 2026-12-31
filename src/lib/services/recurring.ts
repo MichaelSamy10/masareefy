@@ -40,6 +40,13 @@ const toView = (rule: Rule): RecurringView => ({
  * app, and this runs before each change. The result is the same as recording on the due date.
  */
 export async function processDue(db: Db, userId: string, todayDate = today()) {
+  // Usually nothing is due, and this single read is cheaper than opening a transaction
+  const active = await db
+    .select({ month: recurring.nextMonth, day: recurring.dayOfMonth })
+    .from(recurring)
+    .where(and(eq(recurring.userId, userId), eq(recurring.active, true)));
+  if (!active.some(({ month, day }) => dueDate(month, day) <= todayDate)) return;
+
   await db.transaction(async (tx) => {
     // The lock stops two pages loading together from recording the same due date twice
     const rules = await tx

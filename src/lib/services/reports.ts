@@ -44,13 +44,19 @@ export async function monthlySpending(
 }
 
 /** Selectable months: from the first transaction to the current month, newest first. */
-export async function availableMonths(db: Db, userId: string): Promise<string[]> {
+export async function availableMonths(
+  db: Db,
+  userId: string,
+  selected = monthOf(today()),
+): Promise<string[]> {
   const [row] = await db
     .select({ first: min(transaction.date) })
     .from(transaction)
     .where(eq(transaction.userId, userId));
   const current = monthOf(today());
-  const first = row?.first ? monthOf(row.first) : current;
+  const earliest = row?.first ? monthOf(row.first) : current;
+  // An older month opened from a link still has to appear in the list
+  const first = selected < earliest ? selected : earliest;
   const months: string[] = [];
   for (let month = current; month >= first; month = addMonths(month, -1)) months.push(month);
   return months;

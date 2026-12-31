@@ -4,7 +4,7 @@ import { Modal } from "@/components/modal";
 import { PendingList } from "@/components/pending-list";
 import { WalletForm } from "@/components/wallet-form";
 import { WalletNote } from "@/components/wallet-note";
-import { formatMonth, monthOf, today } from "@/lib/dates";
+import { formatMonth, isMonth, monthOf, today } from "@/lib/dates";
 import { formatMoney, formatNumber } from "@/lib/money";
 import { listCategories } from "@/lib/services/categories";
 import { listPending } from "@/lib/services/recurring";
@@ -15,9 +15,10 @@ import { getContext } from "@/lib/session";
 export default async function SummaryPage({ searchParams }: PageProps<"/">) {
   const { db, userId } = await getContext();
   const requested = (await searchParams).month;
-  const months = await availableMonths(db, userId);
-  const month = months.find((m) => m === requested) ?? monthOf(today());
-  const [wallets, categories, pending, report] = await Promise.all([
+  const current = monthOf(today());
+  const month = isMonth(requested) && requested <= current ? requested : current;
+  const [months, wallets, categories, pending, report] = await Promise.all([
+    availableMonths(db, userId, month),
     listWallets(db, userId),
     listCategories(db, userId),
     listPending(db, userId),
