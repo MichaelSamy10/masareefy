@@ -1,0 +1,267 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { addMonths, monthOf, today } from "@/lib/dates";
+import type { Db } from "@/lib/db";
+import { archiveCategory, createCategory, listCategories } from "@/lib/services/categories";
+import {
+  confirmPending,
+  createRecurring,
+  deleteRecurring,
+  listPending,
+  listRecurring,
+  processDue,
+  setRecurringActive,
+  skipPending,
+  updateRecurring,
+} from "@/lib/services/recurring";
+import { availableMonths, monthlySpending } from "@/lib/services/reports";
+import {
+  createTransaction,
+  deleteTransaction,
+  listTransactions,
+  updateTransaction,
+  type TransactionInput,
+} from "@/lib/services/transactions";
+import { setWalletArchived, updateWallet } from "@/lib/services/wallets";
+import { testDb, testUser } from "./helpers";
+
+let db: Db;
+beforeAll(async () => {
+  db = await testDb();
+});
+
+type User = Awaited<ReturnType<typeof testUser>>;
+const month = monthOf(today());
+
+const expense = (u: User, amount: number, extra: Partial<TransactionInput> = {}) => ({
+  kind: "expense" as const,
+  amount,
+  walletId: u.cash,
+  toWalletId: null,
+  categoryId: u.food,
+  note: "",
+  date: today(),
+  ...extra,
+});
+
+describe("transactions", () => {
+  it("moves balances for expense, income and transfer", async () => {
+    const u = await testUser(db);
+    await createTransaction(db, u.id, expense(u, 30_000));
+    await createTransaction(db, u.id, expense(u, 5_000, { kind: "income", categoryId: u.salary }));
+    await createTransaction(
+      db,
+      u.id,
+      expense(u, 100_000, { kind: "transfer", walletId: u.bank, toWalletId: u.cash }),
+    );
+    expect(await u.balance(u.cash)).toBe(175_000);
+    expect(await u.balance(u.bank)).toBe(400_000);
+  });
+
+  it("blocks spending more than the balance but allows spending all of it", async () => {
+    const u = await testUser(db);
+    await expect(createTransaction(db, u.id, expense(u, 100_001))).rejects.toThrow("مش كفاية");
+    expect(await listTransactions(db, u.id, { month })).toHaveLength(0);
+    await createTransaction(db, u.id, expense(u, 100_000));
+    expect(await u.balance(u.cash)).toBe(0);
+  });
+
+  it("blocks edits and deletes that would leave a negative balance", async () => {
+    const u = await testUser(db);
+    const income = await createTransaction(
+      db,
+      u.id,
+      expense(u, 50_000, { kind: "income", categoryId: u.salary }),
+    );
+    const spent = await createTransaction(db, u.id, expense(u, 120_000));
+    await expect(deleteTransaction(db, u.id, income)).rejects.toThrow("مش كفاية");
+    await expect(updateTransaction(db, u.id, spent, expense(u, 150_001))).rejects.toThrow("مش كفاية");
+    await expect(
+      updateWallet(db, u.id, u.cash, { name: "كاش", color: "green", openingBalance: 0 }),
+    ).rejects.toThrow("مش كفاية");
+    await updateTransaction(db, u.id, spent, expense(u, 120_000, { walletId: u.bank }));
+    expect(await u.balance(u.cash)).toBe(150_000);
+    expect(await u.balance(u.bank)).toBe(380_000);
+  });
+
+  it("rejects future dates and same-wallet transfers", async () => {
+    const u = await testUser(db);
+    await expect(
+      createTransaction(db, u.id, expense(u, 100, { date: "2999-01-01" })),
+    ).rejects.toThrow("النهارده");
+    await expect(
+      createTransaction(db, u.id, expense(u, 100, { kind: "transfer", toWalletId: u.cash })),
+    ).rejects.toThrow("مختلفتين");
+  });
+
+  it("keeps users apart", async () => {
+    const [a, b] = [await testUser(db), await testUser(db)];
+    const id = await createTransaction(db, a.id, expense(a, 100));
+    await expect(createTransaction(db, b.id, expense(a, 100))).rejects.toThrow();
+    await expect(
+      createTransaction(db, b.id, expense(b, 100, { categoryId: a.food })),
+    ).rejects.toThrow("تصنيف");
+    await expect(deleteTransaction(db, b.id, id)).rejects.toThrow("مش موجودة");
+    await expect(updateTransaction(db, b.id, id, expense(b, 5))).rejects.toThrow("مش موجودة");
+    expect(await listTransactions(db, b.id, { month })).toHaveLength(0);
+  });
+});
+
+describe("reports", () => {
+  it("ranks categories, splits wallets, and ignores income and transfers", async () => {
+    const u = await testUser(db);
+    const lastMonth = `${addMonths(month, -2)}-10`;
+    await createTransaction(db, u.id, expense(u, 10_000));
+    await createTransaction(db, u.id, expense(u, 5_000));
+    await createTransaction(db, u.id, expense(u, 200_000, { walletId: u.bank, categoryId: u.rent }));
+    await createTransaction(db, u.id, expense(u, 7_000, { date: lastMonth }));
+    await createTransaction(db, u.id, expense(u, 9_000, { kind: "income", categoryId: u.salary }));
+    await createTransaction(db, u.id, expense(u, 9_000, { kind: "transfer", toWalletId: u.bank }));
+
+    const report = await monthlySpending(db, u.id, month);
+    expect(report.total).toBe(215_000);
+    expect(report.byCategory).toEqual([
+      { categoryId: u.rent, amount: 200_000 },
+      { categoryId: u.food, amount: 15_000 },
+    ]);
+    expect(report.byWallet).toEqual({ [u.cash]: 15_000, [u.bank]: 200_000 });
+    expect((await monthlySpending(db, u.id, addMonths(month, -2))).total).toBe(7_000);
+    expect(await availableMonths(db, u.id)).toEqual([
+      month,
+      addMonths(month, -1),
+      addMonths(month, -2),
+    ]);
+  });
+});
+
+describe("archiving", () => {
+  it("keeps the history of an archived wallet and blocks new transactions on it", async () => {
+    const u = await testUser(db);
+    const id = await createTransaction(db, u.id, expense(u, 10_000));
+    await setWalletArchived(db, u.id, u.cash, true);
+    expect((await monthlySpending(db, u.id, month)).byWallet[u.cash]).toBe(10_000);
+    await expect(createTransaction(db, u.id, expense(u, 100))).rejects.toThrow("مؤرشفة");
+    await updateTransaction(db, u.id, id, expense(u, 12_000));
+    await setWalletArchived(db, u.id, u.cash, false);
+    await createTransaction(db, u.id, expense(u, 100));
+  });
+
+  it("brings back a deleted category instead of duplicating it", async () => {
+    const u = await testUser(db);
+    await archiveCategory(db, u.id, u.food);
+    await expect(createTransaction(db, u.id, expense(u, 100))).rejects.toThrow("محذوف");
+    await createCategory(db, u.id, { kind: "expense", name: "أكل وشرب", emoji: "🍕" });
+    const food = (await listCategories(db, u.id)).filter((c) => c.name === "أكل وشرب");
+    expect(food).toMatchObject([{ id: u.food, emoji: "🍕", archived: false }]);
+    await expect(
+      createCategory(db, u.id, { kind: "expense", name: "أكل وشرب", emoji: "🍕" }),
+    ).rejects.toThrow("بنفس الاسم");
+  });
+});
+
+describe("recurring", () => {
+  const rent = (u: User, extra = {}) => ({
+    kind: "expense" as const,
+    name: "إيجار",
+    amount: 80_000,
+    walletId: u.cash,
+    categoryId: u.rent,
+    dayOfMonth: 31,
+    mode: "auto" as const,
+    ...extra,
+  });
+
+  it("records each due month once, on the last day of short months", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { amount: 1_000 }), "2026-01-15");
+    await processDue(db, u.id, "2026-01-30");
+    expect(await u.balance(u.cash)).toBe(100_000);
+    await processDue(db, u.id, "2026-03-31");
+    await processDue(db, u.id, "2026-03-31");
+    expect(await u.balance(u.cash)).toBe(97_000);
+    const february = await listTransactions(db, u.id, { month: "2026-02" });
+    expect(february).toMatchObject([{ date: "2026-02-28", note: "إيجار" }]);
+  });
+
+  it("does not double-record when two pages load together", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { dayOfMonth: 1, amount: 1_000 }), "2026-01-01");
+    await Promise.all([
+      processDue(db, u.id, "2026-01-02"),
+      processDue(db, u.id, "2026-01-02"),
+    ]);
+    expect(await u.balance(u.cash)).toBe(99_000);
+  });
+
+  it("holds an automatic expense when the balance is short", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { amount: 150_000 }), "2026-01-15");
+    await processDue(db, u.id, "2026-02-01");
+    expect(await u.balance(u.cash)).toBe(100_000);
+    const [pending] = await listPending(db, u.id);
+    expect(pending).toMatchObject({ reason: "insufficient", dueDate: "2026-01-31" });
+
+    const confirm = { amount: 150_000, categoryId: u.rent, note: "", date: "2026-02-01" };
+    await expect(
+      confirmPending(db, u.id, pending.id, { ...confirm, walletId: u.cash }),
+    ).rejects.toThrow("مش كفاية");
+    expect(await listPending(db, u.id)).toHaveLength(1);
+    await confirmPending(db, u.id, pending.id, { ...confirm, walletId: u.bank });
+    await expect(
+      confirmPending(db, u.id, pending.id, { ...confirm, walletId: u.bank }),
+    ).rejects.toThrow("قبل كده");
+    expect(await u.balance(u.bank)).toBe(350_000);
+    expect(await listPending(db, u.id)).toHaveLength(0);
+  });
+
+  it("counts a salary before rent due the same day", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { amount: 150_000, dayOfMonth: 1 }), "2026-01-01");
+    await createRecurring(
+      db,
+      u.id,
+      rent(u, { kind: "income", name: "مرتب", categoryId: u.salary, dayOfMonth: 1 }),
+      "2026-01-01",
+    );
+    await processDue(db, u.id, "2026-01-01");
+    expect(await listPending(db, u.id)).toHaveLength(0);
+    expect(await u.balance(u.cash)).toBe(30_000);
+  });
+
+  it("waits for confirmation, can be skipped, and holds on an archived wallet", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { mode: "confirm", dayOfMonth: 5 }), "2026-01-01");
+    await processDue(db, u.id, "2026-01-05");
+    const [pending] = await listPending(db, u.id);
+    expect(pending.reason).toBe("confirm");
+    await skipPending(db, u.id, pending.id);
+    await processDue(db, u.id, "2026-01-06");
+    expect(await listPending(db, u.id)).toHaveLength(0);
+
+    const [rule] = await listRecurring(db, u.id);
+    await updateRecurring(db, u.id, rule.id, rent(u, { dayOfMonth: 5 }), "2026-01-06");
+    await setWalletArchived(db, u.id, u.cash, true);
+    await processDue(db, u.id, "2026-02-05");
+    expect(await listPending(db, u.id)).toMatchObject([{ reason: "archived" }]);
+  });
+
+  it("does not repeat a month when the day changes, nor back-fill paused months", async () => {
+    const u = await testUser(db);
+    await createRecurring(db, u.id, rent(u, { amount: 1_000, dayOfMonth: 5 }), "2026-01-01");
+    await processDue(db, u.id, "2026-01-05");
+    const [rule] = await listRecurring(db, u.id);
+    await updateRecurring(db, u.id, rule.id, rent(u, { amount: 1_000, dayOfMonth: 20 }), "2026-01-06");
+    await processDue(db, u.id, "2026-01-25");
+    expect(await u.balance(u.cash)).toBe(99_000);
+
+    await setRecurringActive(db, u.id, rule.id, false, "2026-01-26");
+    await processDue(db, u.id, "2026-04-25");
+    await setRecurringActive(db, u.id, rule.id, true, "2026-04-25");
+    await processDue(db, u.id, "2026-04-26");
+    expect(await u.balance(u.cash)).toBe(99_000);
+    await processDue(db, u.id, "2026-05-20");
+    expect(await u.balance(u.cash)).toBe(98_000);
+
+    await deleteRecurring(db, u.id, rule.id);
+    expect(await u.balance(u.cash)).toBe(98_000);
+  });
+});

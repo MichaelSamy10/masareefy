@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/* كل لون له قيمتين: فاتح ثم غامق. المتصفح بيختار حسب color-scheme. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#eef2f3, #0f1c22);
+  --surface: light-dark(#ffffff, #17272f);
+  --sunken: light-dark(#e3eaec, #20343d);
+  --line: light-dark(#ced9dc, #2c434d);
+  --field: light-dark(#7c9099, #6f8791);
+  --ink: light-dark(#14262e, #e4edf0);
+  --muted: light-dark(#51656e, #9db1b9);
+  --brand: light-dark(#0e6475, #6fc3d3);
+  --on-brand: light-dark(#ffffff, #0f1c22);
+  --gain: light-dark(#2a6b3c, #8fcf9f);
+  --danger: light-dark(#a8321f, #f2a08f);
+  --notice: light-dark(#fbeecb, #3a3118);
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-gain: var(--gain);
+  --color-danger: var(--danger);
+  --color-notice: var(--notice);
+  --font-sans: var(--font-plex), "Segoe UI", Tahoma, sans-serif;
+  --font-display: var(--font-alexandria), "Segoe UI", Tahoma, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(8 18 23 / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium transition-colors disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-brand text-on-brand hover:brightness-110;
+  }
+  .btn-quiet {
+    @apply bg-sunken text-ink hover:bg-line;
+  }
+  .btn-text {
+    @apply inline-flex min-h-11 items-center px-2 font-medium text-brand underline-offset-4 hover:underline disabled:opacity-60;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-ink;
+  }
+  /* المبالغ: أرقام بعرض ثابت، واتجاهها منفصل عن النص حواليها */
+  .num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+  }
+}

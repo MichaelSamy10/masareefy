@@ -1,0 +1,52 @@
+export type FlowKind = "expense" | "income";
+export type TransactionKind = FlowKind | "transfer";
+export type RecurringMode = "auto" | "confirm";
+export type PendingReason = "confirm" | "insufficient" | "archived";
+
+export type WalletView = {
+  id: string;
+  name: string;
+  color: string;
+  openingBalance: number;
+  balance: number;
+  archived: boolean;
+};
+
+export type CategoryView = {
+  id: string;
+  kind: FlowKind;
+  name: string;
+  emoji: string;
+  archived: boolean;
+};
+
+export type TransactionView = {
+  id: string;
+  kind: TransactionKind;
+  amount: number;
+  walletId: string;
+  toWalletId: string | null;
+  categoryId: string | null;
+  note: string;
+  date: string;
+};
+
+export type RecurringView = {
+  id: string;
+  kind: FlowKind;
+  name: string;
+  amount: number;
+  walletId: string;
+  categoryId: string;
+  dayOfMonth: number;
+  mode: RecurringMode;
+  active: boolean;
+  nextMonth: string;
+};
+
+export type PendingView = {
+  id: string;
+  dueDate: string;
+  reason: PendingReason;
+  recurring: RecurringView;
+};

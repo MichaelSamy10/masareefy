@@ -1,0 +1,57 @@
+import { and, desc, eq, gte, lte, min, sum } from "drizzle-orm";
+import { addMonths, monthEnd, monthOf, monthStart, today } from "@/lib/dates";
+import type { Db } from "@/lib/db";
+import { transaction } from "@/lib/db/schema";
+
+export type SpendingReport = {
+  total: number;
+  /** من الأعلى صرفًا للأقل. */
+  byCategory: { categoryId: string; amount: number }[];
+  byWallet: Record<string, number>;
+};
+
+/** مصروف الشهر. التحويلات والدخل مش محسوبين. */
+export async function monthlySpending(
+  db: Db,
+  userId: string,
+  month: string,
+): Promise<SpendingReport> {
+  const amount = sum(transaction.amount).mapWith(Number);
+  const inMonth = and(
+    eq(transaction.userId, userId),
+    eq(transaction.kind, "expense"),
+    gte(transaction.date, monthStart(month)),
+    lte(transaction.date, monthEnd(month)),
+  );
+  const [categories, wallets] = await Promise.all([
+    db
+      .select({ categoryId: transaction.categoryId, amount })
+      .from(transaction)
+      .where(inMonth)
+      .groupBy(transaction.categoryId)
+      .orderBy(desc(sum(transaction.amount)), transaction.categoryId),
+    db
+      .select({ walletId: transaction.walletId, amount })
+      .from(transaction)
+      .where(inMonth)
+      .groupBy(transaction.walletId),
+  ]);
+  return {
+    total: categories.reduce((total, row) => total + row.amount, 0),
+    byCategory: categories.map((row) => ({ categoryId: row.categoryId!, amount: row.amount })),
+    byWallet: Object.fromEntries(wallets.map((row) => [row.walletId, row.amount])),
+  };
+}
+
+/** الشهور اللي ينفع تتختار: من أول عملية لحد الشهر الحالي، والأحدث الأول. */
+export async function availableMonths(db: Db, userId: string): Promise<string[]> {
+  const [row] = await db
+    .select({ first: min(transaction.date) })
+    .from(transaction)
+    .where(eq(transaction.userId, userId));
+  const current = monthOf(today());
+  const first = row?.first ? monthOf(row.first) : current;
+  const months: string[] = [];
+  for (let month = current; month >= first; month = addMonths(month, -1)) months.push(month);
+  return months;
+}

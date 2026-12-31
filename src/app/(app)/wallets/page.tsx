@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { ActionForm } from "@/components/action-form";
+import { Modal } from "@/components/modal";
+import { WalletForm } from "@/components/wallet-form";
+import { WalletNote } from "@/components/wallet-note";
+import { archiveWallet, restoreWallet } from "@/lib/actions";
+import { formatMoney } from "@/lib/money";
+import { listWallets } from "@/lib/services/wallets";
+import { getContext } from "@/lib/session";
+
+export const metadata: Metadata = { title: "المحافظ" };
+
+const onNote = "btn-text text-white outline-white";
+
+export default async function WalletsPage() {
+  const { db, userId } = await getContext();
+  const wallets = await listWallets(db, userId);
+  const active = wallets.filter((w) => !w.archived);
+  const archived = wallets.filter((w) => w.archived);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">المحافظ</h1>
+        <Modal trigger="ضيف محفظة" title="محفظة جديدة">
+          <WalletForm />
+        </Modal>
+      </div>
+      {!active.length && (
+        <p className="text-muted">مفيش محافظ. ضيف الكاش أو الحساب الجاري عشان تبدأ تسجل.</p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {active.map((wallet) => (
+          <WalletNote key={wallet.id} wallet={wallet}>
+            <div className="-mx-2 -mb-3 flex">
+              <Modal trigger="تعديل" triggerClassName={onNote} triggerLabel={`تعديل ${wallet.name}`} title="تعديل المحفظة">
+                <WalletForm wallet={wallet} />
+              </Modal>
+              <Modal trigger="أرشفة" triggerClassName={onNote} triggerLabel={`أرشفة ${wallet.name}`} title={`أرشفة ${wallet.name}`}>
+                <div className="mb-5 space-y-2">
+                  <p>
+                    هتختفي من القائمة ومن العمليات الجديدة، وعملياتها القديمة هتفضل محسوبة. تقدر ترجعها في أي وقت.
+                  </p>
+                  {wallet.balance > 0 && (
+                    <p>لسه فيها {formatMoney(wallet.balance)}. لو هتستخدمهم، حولهم لمحفظة تانية الأول.</p>
+                  )}
+                </div>
+                <ActionForm action={archiveWallet} hidden={{ id: wallet.id }} submit="أرشف المحفظة" />
+              </Modal>
+            </div>
+          </WalletNote>
+        ))}
+      </div>
+      {archived.length > 0 && (
+        <section aria-labelledby="archived-title">
+          <h2 id="archived-title" className="mb-2 text-lg font-semibold">
+            المؤرشفة
+          </h2>
+          <ul className="divide-y divide-line rounded-2xl bg-surface px-4">
+            {archived.map((wallet) => (
+              <li key={wallet.id} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="flex-1 font-medium">{wallet.name}</span>
+                <span className="num text-muted">{formatMoney(wallet.balance)}</span>
+                <ActionForm
+                  action={restoreWallet}
+                  hidden={{ id: wallet.id }}
+                  submit="رجعها"
+                  submitClassName="btn-text"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

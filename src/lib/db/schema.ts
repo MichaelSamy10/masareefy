@@ -1,0 +1,202 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+/** كل المبالغ أعداد صحيحة بالقرش، عشان مفيش أخطاء تقريب. */
+const piastres = (name: string) => bigint(name, { mode: "number" });
+
+// ---------- جداول تسجيل الدخول (الشكل اللي Better Auth محتاجه) ----------
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+const userId = () =>
+  text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: userId(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: userId(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// ---------- جداول التطبيق ----------
+
+/** نوع العملية، ونوع التصنيف أو العملية الثابتة من غير transfer. */
+export const transactionKind = pgEnum("transaction_kind", ["expense", "income", "transfer"]);
+export const flowKind = pgEnum("flow_kind", ["expense", "income"]);
+export const recurringMode = pgEnum("recurring_mode", ["auto", "confirm"]);
+export const occurrenceStatus = pgEnum("occurrence_status", ["pending", "done", "skipped"]);
+/** سبب إن العملية الثابتة مستنية المستخدم. */
+export const pendingReason = pgEnum("pending_reason", ["confirm", "insufficient", "archived"]);
+
+export const wallet = pgTable(
+  "wallet",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    name: text("name").notNull(),
+    color: text("color").notNull(),
+    openingBalance: piastres("opening_balance").notNull().default(0),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("wallet_user_idx").on(t.userId),
+    check("wallet_opening_not_negative", sql`${t.openingBalance} >= 0`),
+  ],
+);
+
+export const category = pgTable(
+  "category",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: flowKind("kind").notNull(),
+    name: text("name").notNull(),
+    emoji: text("emoji").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("category_user_kind_name_idx").on(t.userId, t.kind, t.name)],
+);
+
+export const transaction = pgTable(
+  "transaction",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: transactionKind("kind").notNull(),
+    amount: piastres("amount").notNull(),
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallet.id),
+    /** المحفظة اللي الفلوس راحت لها، في التحويل بس. */
+    toWalletId: uuid("to_wallet_id").references(() => wallet.id),
+    categoryId: uuid("category_id").references(() => category.id),
+    note: text("note").notNull().default(""),
+    date: date("date", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("transaction_user_date_idx").on(t.userId, t.date),
+    index("transaction_wallet_idx").on(t.walletId),
+    index("transaction_to_wallet_idx").on(t.toWalletId),
+    check("transaction_amount_positive", sql`${t.amount} > 0`),
+    check(
+      "transaction_shape",
+      sql`(${t.kind} = 'transfer' and ${t.toWalletId} is not null and ${t.toWalletId} <> ${t.walletId} and ${t.categoryId} is null)
+        or (${t.kind} <> 'transfer' and ${t.toWalletId} is null and ${t.categoryId} is not null)`,
+    ),
+  ],
+);
+
+export const recurring = pgTable(
+  "recurring",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    kind: flowKind("kind").notNull(),
+    name: text("name").notNull(),
+    amount: piastres("amount").notNull(),
+    walletId: uuid("wallet_id")
+      .notNull()
+      .references(() => wallet.id),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id),
+    dayOfMonth: integer("day_of_month").notNull(),
+    mode: recurringMode("mode").notNull(),
+    active: boolean("active").notNull().default(true),
+    /** أول شهر لسه ما اتعالجش، بصيغة YYYY-MM. */
+    nextMonth: text("next_month").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("recurring_user_idx").on(t.userId),
+    check("recurring_amount_positive", sql`${t.amount} > 0`),
+    check("recurring_day_range", sql`${t.dayOfMonth} between 1 and 31`),
+  ],
+);
+
+/** ميعاد واحد لعملية ثابتة في شهر معين. الـ unique index بيمنع تسجيل نفس الشهر مرتين. */
+export const occurrence = pgTable(
+  "occurrence",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    recurringId: uuid("recurring_id")
+      .notNull()
+      .references(() => recurring.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    status: occurrenceStatus("status").notNull(),
+    reason: pendingReason("reason"),
+    transactionId: uuid("transaction_id").references(() => transaction.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("occurrence_recurring_month_idx").on(t.recurringId, t.month),
+    index("occurrence_user_status_idx").on(t.userId, t.status),
+  ],
+);
