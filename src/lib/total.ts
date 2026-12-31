@@ -1,10 +1,6 @@
 import type { WalletView } from "./types";
 
-/** Sum of the active wallets the user chose to count, plus the active ones left out. */
+/** Sum of the active wallets the user chose to count. */
 export function totalBalance(wallets: WalletView[]) {
-  const active = wallets.filter((w) => !w.archived);
-  return {
-    total: active.reduce((sum, w) => (w.inTotal ? sum + w.balance : sum), 0),
-    excluded: active.filter((w) => !w.inTotal),
-  };
+  return wallets.reduce((sum, w) => (w.inTotal && !w.archived ? sum + w.balance : sum), 0);
 }

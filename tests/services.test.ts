@@ -137,11 +137,10 @@ describe("reports", () => {
 describe("total balance", () => {
   it("counts active wallets that are switched on, for the owner only", async () => {
     const [u, other] = [await testUser(db), await testUser(db)];
-    const total = async () => totalBalance(await listWallets(db, u.id)).total;
+    const total = async () => totalBalance(await listWallets(db, u.id));
     expect(await total()).toBe(600_000);
     await setWalletInTotal(db, u.id, u.bank, false);
     expect(await total()).toBe(100_000);
-    expect(totalBalance(await listWallets(db, u.id)).excluded.map((w) => w.id)).toEqual([u.bank]);
     await expect(setWalletInTotal(db, other.id, u.bank, true)).rejects.toThrow("مش موجودة");
     await setWalletInTotal(db, u.id, u.bank, true);
     await setWalletArchived(db, u.id, u.cash, true);
