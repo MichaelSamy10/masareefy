@@ -51,10 +51,13 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
             name: "category",
             label: "التصنيف",
             all: "كل التصنيفات",
-            options: categories.map((c) => [
-              c.id,
-              `${c.emoji} ${c.name}${c.kind === "income" ? " (دخل)" : ""}`,
-            ]),
+            // A deleted category appears only while it is selected, as from a link in the summary
+            options: categories
+              .filter((c) => !c.archived || c.id === categoryId)
+              .map((c) => [
+                c.id,
+                `${c.emoji} ${c.name}${c.kind === "income" ? " (دخل)" : ""}`,
+              ]),
           },
         ]}
       />
