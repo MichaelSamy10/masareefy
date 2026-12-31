@@ -148,6 +148,21 @@ describe("total balance", () => {
   });
 });
 
+describe("spending from a wallet left out of the total", () => {
+  it("is left out of the month and the ranking, and still shows on the wallet", async () => {
+    const u = await testUser(db);
+    await createTransaction(db, u.id, expense(u, 10_000));
+    await createTransaction(db, u.id, expense(u, 40_000, { walletId: u.bank, categoryId: u.rent }));
+    await setWalletInTotal(db, u.id, u.bank, false);
+    const report = await monthlySpending(db, u.id, month);
+    expect(report.total).toBe(10_000);
+    expect(report.byCategory).toEqual([{ categoryId: u.food, amount: 10_000 }]);
+    expect(report.byWallet).toEqual({ [u.cash]: 10_000, [u.bank]: 40_000 });
+    await setWalletInTotal(db, u.id, u.bank, true);
+    expect((await monthlySpending(db, u.id, month)).total).toBe(50_000);
+  });
+});
+
 describe("wallet order", () => {
   it("saves the order, adds new wallets last, and rejects other users' wallets", async () => {
     const [u, other] = [await testUser(db), await testUser(db)];

@@ -1,12 +1,14 @@
 import { and, desc, eq, gte, lte, min, sum } from "drizzle-orm";
 import { addMonths, monthEnd, monthOf, monthStart, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { transaction } from "@/lib/db/schema";
+import { transaction, wallet } from "@/lib/db/schema";
 
 export type SpendingReport = {
+  /** Only wallets that count in the total, like byCategory. */
   total: number;
   /** Highest spending first. */
   byCategory: { categoryId: string; amount: number }[];
+  /** Every wallet, whether it counts in the total or not. */
   byWallet: Record<string, number>;
 };
 
@@ -27,7 +29,8 @@ export async function monthlySpending(
     db
       .select({ categoryId: transaction.categoryId, amount })
       .from(transaction)
-      .where(inMonth)
+      .innerJoin(wallet, eq(wallet.id, transaction.walletId))
+      .where(and(inMonth, eq(wallet.inTotal, true)))
       .groupBy(transaction.categoryId)
       .orderBy(desc(sum(transaction.amount)), transaction.categoryId),
     db
