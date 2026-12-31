@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { isAllowedEmail } from "./allowlist";
 import { getAuth } from "./auth";
+import { REQUIRE_SIGN_IN } from "./config";
 import { getDb } from "./db";
+import { getOwner } from "./services/owner";
 import { processDue } from "./services/recurring";
 
 /** The list is checked on every request, so a removed email is signed out at once. */
 export const getUser = cache(async () => {
+  if (!REQUIRE_SIGN_IN) return getOwner(getDb());
   const session = await getAuth().api.getSession({ headers: await headers() });
   return session && isAllowedEmail(session.user.email) ? session.user : null;
 });

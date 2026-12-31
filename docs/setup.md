@@ -10,14 +10,16 @@
 
 الجداول بتتعمل وتتحدث لوحدها مع كل نشر للموقع الأساسي (`scripts/migrate-on-deploy.mjs`). نسخ الـ preview ما بتلمسهاش.
 
-## 2. الدخول بحساب Google
+## 2. الدخول بحساب Google (مقفول حاليًا)
+
+الخطوة دي والخطوة 3 مش مطلوبين طول ما `REQUIRE_SIGN_IN` بـ `false` في `src/lib/config.ts`. لما تحب تشغله، كملهم الأول وبعدها خليه `true`. البيانات المتسجلة قبل كده بتبقى على حساب `owner`، ولازم تتنقل لحسابك.
 
 1. افتح [console.cloud.google.com](https://console.cloud.google.com) واعمل مشروع جديد.
 2. من **Google Auth Platform** املا اسم التطبيق وإيميلك، واختار الجمهور **External**.
 3. من **Clients** اعمل client جديد نوعه **Web application**.
 4. في **Authorized redirect URIs** ضيف الاتنين دول:
    - `http://localhost:3000/api/auth/callback/google`
-   - `https://masareefy-neon.vercel.app/api/auth/callback/google`
+   - `https://YOUR-SITE.vercel.app/api/auth/callback/google`
 5. انسخ الـ Client ID في `GOOGLE_CLIENT_ID`، والـ Client secret في `GOOGLE_CLIENT_SECRET`.
 6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، لازم تضيف كل إيميل كـ test user كمان.
 
