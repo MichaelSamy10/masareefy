@@ -119,7 +119,7 @@ export const category = pgTable(
     kind: flowKind("kind").notNull(),
     name: text("name").notNull(),
     emoji: text("emoji").notNull(),
-    /** Whether its expenses count as spending. They leave the wallet either way. */
+    /** Not used. Left in place because dropping it would break the version running during a deploy. */
     counted: boolean("counted").notNull().default(true),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),

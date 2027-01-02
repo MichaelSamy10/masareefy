@@ -38,12 +38,7 @@ export default async function CategoriesPage() {
                     <span aria-hidden className="text-xl">
                       {category.emoji}
                     </span>
-                    <span className="min-w-0 flex-1 font-medium wrap-anywhere">
-                      {category.name}
-                      {!category.counted && (
-                        <span className="block text-sm font-normal text-muted">مش محسوب في المصاريف</span>
-                      )}
-                    </span>
+                    <span className="min-w-0 flex-1 font-medium wrap-anywhere">{category.name}</span>
                     <Modal trigger="تعديل" triggerClassName="btn-text" triggerLabel={`تعديل ${category.name}`} title="تعديل التصنيف">
                       <CategoryForm kind={kind} category={category} />
                     </Modal>

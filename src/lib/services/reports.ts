@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, lte, min, sql, sum } from "drizzle-orm";
 import { addMonths, monthEnd, monthOf, monthStart, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { category, transaction } from "@/lib/db/schema";
+import { transaction } from "@/lib/db/schema";
 
 export type SpendingReport = {
   /** Only money in an active wallet that counts in the total, like byCategory. */
@@ -12,8 +12,7 @@ export type SpendingReport = {
   byWallet: Record<string, number>;
 };
 
-/** Spending for the month. Transfers, balance corrections, income and categories the user left out
- * are not counted. */
+/** Spending for the month. Transfers, balance corrections and income are not counted. */
 export async function monthlySpending(
   db: Db,
   userId: string,
@@ -27,7 +26,6 @@ export async function monthlySpending(
     gte(transaction.date, monthStart(month)),
     lte(transaction.date, monthEnd(month)),
   );
-  const countedCategory = and(eq(category.id, transaction.categoryId), eq(category.counted, true));
   // Written with table names so the subquery does not mix its columns with the outer ones
   const counted = sql`exists (
     select 1 from "wallet" w
@@ -37,7 +35,6 @@ export async function monthlySpending(
     db
       .select({ categoryId: transaction.categoryId, amount })
       .from(transaction)
-      .innerJoin(category, countedCategory)
       .where(and(inMonth, counted))
       .groupBy(transaction.categoryId)
       .orderBy(desc(sum(transaction.amount)), transaction.categoryId),
@@ -48,7 +45,6 @@ export async function monthlySpending(
         amount,
       })
       .from(transaction)
-      .innerJoin(category, countedCategory)
       .where(inMonth)
       .groupBy(transaction.walletId, transaction.alsoWalletIds),
   ]);

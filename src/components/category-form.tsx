@@ -31,22 +31,6 @@ export function CategoryForm({ kind, category }: { kind: FlowKind; category?: Ca
           defaultValue={category?.emoji ?? "📌"}
         />
       </Field>
-      {kind === "expense" && (
-        <label className="flex min-h-11 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            name="counted"
-            className="mt-1 size-5 shrink-0 accent-brand"
-            defaultChecked={category?.counted ?? true}
-          />
-          <span>
-            <span className="block font-medium">احسبه في المصاريف</span>
-            <span className="mt-0.5 block text-sm text-muted">
-              لو قفلته، الفلوس هتتخصم من المحفظة بس مش هتتحسب في مصاريف الشهر.
-            </span>
-          </span>
-        </label>
-      )}
     </ActionForm>
   );
 }

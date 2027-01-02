@@ -78,10 +78,7 @@ const emoji = z
       [...new Intl.Segmenter().segment(value)].length === 1,
     "اختار رمز emoji واحد.",
   );
-const categorySchema = z
-  .object({ kind: flow, name, emoji, counted: z.literal("on").optional() })
-  // Only expense forms have the checkbox
-  .transform((c) => ({ ...c, counted: c.kind === "income" || c.counted === "on" }));
+const categorySchema = z.object({ kind: flow, name, emoji });
 
 const recurringSchema = z.object({
   kind: flow,
@@ -184,11 +181,7 @@ export async function saveCategory(form: FormData) {
     const input = categorySchema.parse(fields(form));
     const existing = formId(form);
     if (existing) {
-      await categories.updateCategory(db, userId, existing, {
-        name: input.name,
-        emoji: input.emoji,
-        counted: input.counted,
-      });
+      await categories.updateCategory(db, userId, existing, { name: input.name, emoji: input.emoji });
     } else {
       await categories.createCategory(db, userId, input);
     }
