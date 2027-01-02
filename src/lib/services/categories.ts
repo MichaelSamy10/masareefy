@@ -46,11 +46,12 @@ export async function listCategories(db: Db, userId: string): Promise<CategoryVi
     .from(category)
     .where(eq(category.userId, userId))
     .orderBy(asc(category.createdAt), asc(category.id));
-  return rows.map(({ id, kind, name, emoji, archivedAt }) => ({
+  return rows.map(({ id, kind, name, emoji, counted, archivedAt }) => ({
     id,
     kind,
     name,
     emoji,
+    counted,
     archived: archivedAt !== null,
   }));
 }
@@ -64,7 +65,7 @@ export async function requireCategory(db: Db, userId: string, id: string, kind: 
   return row;
 }
 
-export type CategoryInput = { kind: FlowKind; name: string; emoji: string };
+export type CategoryInput = { kind: FlowKind; name: string; emoji: string; counted?: boolean };
 
 /** Restores a deleted category with the same name instead of creating a duplicate. */
 export async function createCategory(db: Db, userId: string, input: CategoryInput) {
@@ -78,7 +79,7 @@ export async function createCategory(db: Db, userId: string, input: CategoryInpu
   if (existing) {
     await db
       .update(category)
-      .set({ archivedAt: null, emoji: input.emoji })
+      .set({ archivedAt: null, emoji: input.emoji, counted: input.counted })
       .where(eq(category.id, existing.id));
     return;
   }

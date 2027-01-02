@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { addMonths, monthOf, today } from "@/lib/dates";
 import type { Db } from "@/lib/db";
-import { archiveCategory, createCategory, listCategories } from "@/lib/services/categories";
+import { archiveCategory, createCategory, listCategories, updateCategory } from "@/lib/services/categories";
 import {
   confirmPending,
   createRecurring,
@@ -239,6 +239,24 @@ describe("the same money in two wallets", () => {
     await expect(
       createTransaction(db, u.id, expense(u, 1, { alsoWalletIds: [other.bank] })),
     ).rejects.toThrow("مش موجودة");
+  });
+});
+
+describe("category left out of spending", () => {
+  it("takes the money from the wallet without counting it, until turned back on", async () => {
+    const [u, other] = [await testUser(db), await testUser(db)];
+    const food = { name: "أكل وشرب", emoji: "🍽️" };
+    await createTransaction(db, u.id, expense(u, 20_000));
+    await updateCategory(db, u.id, u.food, { ...food, counted: false });
+    expect(await monthlySpending(db, u.id, month)).toEqual({ total: 0, byCategory: [], byWallet: {} });
+    expect(await u.balance(u.cash)).toBe(80_000);
+    expect(await listTransactions(db, u.id, { month })).toHaveLength(1);
+    await expect(
+      updateCategory(db, other.id, u.food, { ...food, counted: true }),
+    ).rejects.toThrow("مش موجود");
+
+    await updateCategory(db, u.id, u.food, { ...food, counted: true });
+    expect((await monthlySpending(db, u.id, month)).total).toBe(20_000);
   });
 });
 

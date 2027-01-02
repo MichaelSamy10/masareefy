@@ -18,6 +18,8 @@ export type CategoryView = {
   kind: FlowKind;
   name: string;
   emoji: string;
+  /** Whether its expenses count as spending. */
+  counted: boolean;
   archived: boolean;
 };
 
