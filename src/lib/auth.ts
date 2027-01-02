@@ -38,7 +38,7 @@ function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // Email not on the list: the account is never created
+          // Not allowed or not verified: the account is never created
           before: async (user) => isAllowedEmail(user.email) && user.emailVerified,
         },
       },

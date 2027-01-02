@@ -21,7 +21,7 @@
    - `http://localhost:3000/api/auth/callback/google`
    - `https://YOUR-SITE.vercel.app/api/auth/callback/google`
 5. انسخ الـ Client ID في `GOOGLE_CLIENT_ID`، والـ Client secret في `GOOGLE_CLIENT_SECRET`.
-6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، لازم تضيف كل إيميل كـ test user كمان.
+6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، مفيش حد هيدخل غير اللي تضيفه كـ test user.
 
 ## 3. المفاتيح
 
@@ -33,7 +33,8 @@
 | `GOOGLE_CLIENT_SECRET` | من الخطوة 2 |
 | `BETTER_AUTH_SECRET` | نص عشوائي 32 حرف أو أكتر، مثلًا من `openssl rand -base64 32` |
 | `OWNER_EMAIL` | إيميل Google بتاع صاحب الموقع. مسموح له دايمًا، والبيانات القديمة بتروح له |
-| `ALLOWED_EMAILS` | إيميلات باقي الناس، وبينها فاصلة. مش مطلوبة لو إنت لوحدك |
+| `INVITE_ONLY` | مش مطلوبة. `true` تخلي الدخول للي إنت ضايفهم بس |
+| `ALLOWED_EMAILS` | الإيميلات المسموح لها لو `INVITE_ONLY` شغالة، وبينها فاصلة |
 
 بعدها اعمل **Redeploy**. `BETTER_AUTH_URL` مش مطلوب على Vercel، إلا لو عايز رابط مختلف عن الدومين الأساسي.
 
@@ -43,9 +44,11 @@
 
 املا كل القيم اللي في `.env.example` جوه `.env.local`. الأحسن تستخدم قاعدة بيانات منفصلة عن بتاعة الموقع، وتعمل جداولها بـ `npm run db:migrate`.
 
-## تضيف أو تشيل حد
+## مين يقدر يدخل
 
-عدل `ALLOWED_EMAILS` في Vercel واعمل Redeploy. اللي يتشال بيخرج فورًا وبياناته بتفضل محفوظة، ولو رجعته هيلاقيها.
+أي حد عنده حساب Google يقدر يدخل، وبياخد حساب فاضي لوحده.
+
+لو عايز تقفله على ناس معينة، ضيف `INVITE_ONLY` بقيمة `true` في Vercel، واكتب الإيميلات في `ALLOWED_EMAILS`، واعمل Redeploy. اللي مش في القايمة بيخرج فورًا وبياناته بتفضل محفوظة، ولو رجعته هيلاقيها.
 
 ## لو عدلت شكل قاعدة البيانات
 

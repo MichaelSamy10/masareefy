@@ -1,5 +1,5 @@
 /**
  * When false, there is no sign-in: anyone with the link shares one account and can change its data.
- * When true, only OWNER_EMAIL and the emails in ALLOWED_EMAILS can sign in, with Google.
+ * When true, everyone signs in with Google to an account of their own. See allowlist.ts for who can.
  */
 export const REQUIRE_SIGN_IN: boolean = true;

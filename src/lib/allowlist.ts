@@ -5,8 +5,13 @@ export function isOwnerEmail(email: string, owner = process.env.OWNER_EMAIL ?? "
   return normalize(owner) !== "" && normalize(email) === normalize(owner);
 }
 
-/** The owner and everyone in ALLOWED_EMAILS can sign in. With both empty, nobody can. */
-export function isAllowedEmail(email: string, list = process.env.ALLOWED_EMAILS ?? ""): boolean {
-  const allowed = list.split(",").map(normalize).filter(Boolean);
+/** Any value of INVITE_ONLY except false closes sign-in, so a typo cannot leave it open. */
+const inviteOnly = () => !["", "false"].includes(normalize(process.env.INVITE_ONLY ?? ""));
+
+/** Anyone can sign in. With INVITE_ONLY on, only the owner and the emails in ALLOWED_EMAILS. */
+export function isAllowedEmail(email: string): boolean {
+  if (!normalize(email)) return false;
+  if (!inviteOnly()) return true;
+  const allowed = (process.env.ALLOWED_EMAILS ?? "").split(",").map(normalize);
   return isOwnerEmail(email) || allowed.includes(normalize(email));
 }

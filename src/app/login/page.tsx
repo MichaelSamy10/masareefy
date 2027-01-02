@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p role="alert" className="mt-6 rounded-lg bg-white p-4 text-[#a8321f]">
             {error === "access_denied"
               ? "الدخول اتلغى. جرب تاني لما تكون جاهز."
-              : "ما قدرناش ندخلك. اتأكد إنك بتستخدم الإيميل المضاف لقائمة المسموح لهم، أو اطلب من صاحب الموقع يضيفك."}
+              : "ما قدرناش ندخلك. جرب تاني، ولو اتكررت كلم صاحب الموقع."}
           </p>
         )}
         <form action={signInWithGoogle} className="mt-8">

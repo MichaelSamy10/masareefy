@@ -16,7 +16,7 @@
 - الرصيد محسوب مش متخزن. أي تغيير في الفلوس: `lockWallets` ثم التغيير ثم `assertNotNegative`، جوه transaction واحدة.
 - كل query على بيانات المستخدم فيها `userId`.
 - كل صفحة وكل action تبدأ بـ `getContext()`، لأنها كمان بتسجل العمليات الثابتة المستحقة.
-- الدخول بـ Google شغال (`REQUIRE_SIGN_IN` في `src/lib/config.ts`)، لـ `OWNER_EMAIL` و`ALLOWED_EMAILS` بس. ما تقفلوش: لو اتقفل، أي حد معاه الرابط يدخل على حساب مشترك.
+- الدخول بـ Google شغال (`REQUIRE_SIGN_IN` في `src/lib/config.ts`)، ومفتوح لأي حد. `INVITE_ONLY=true` بيقصره على `OWNER_EMAIL` و`ALLOWED_EMAILS`. ما تقفلش `REQUIRE_SIGN_IN`: لو اتقفل، أي حد معاه الرابط يدخل على حساب مشترك.
 - منطق الفلوس في `src/lib/services`، ومعاه اختبار. الـ actions للتحقق من البيانات بس.
 - الأخطاء اللي المستخدم يشوفها `AppError` برسالة عربي تقول المشكلة والحل.
 - التواريخ نصوص `YYYY-MM-DD`، والنهارده من `today()` (توقيت القاهرة)، مش `new Date()`.

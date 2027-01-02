@@ -9,7 +9,7 @@ import { getDb } from "./db";
 import { getOwner } from "./services/owner";
 import { processDue } from "./services/recurring";
 
-/** The list is checked on every request, so a removed email is signed out at once. */
+/** Checked on every request, so an email that is no longer allowed is signed out at once. */
 export const getUser = cache(async () => {
   if (!REQUIRE_SIGN_IN) return getOwner(getDb());
   const session = await getAuth().api.getSession({ headers: await headers() });

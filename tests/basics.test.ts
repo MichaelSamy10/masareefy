@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isAllowedEmail } from "@/lib/allowlist";
 import { dueDate, firstMonthFor, isDate, monthEnd, today } from "@/lib/dates";
 import { formatMoney, parseMoney, toInput } from "@/lib/money";
@@ -43,10 +43,23 @@ describe("dates", () => {
 });
 
 describe("allowlist", () => {
-  it("matches whole emails only and denies everyone when empty", () => {
-    expect(isAllowedEmail("Me@Example.com", "you@example.com, me@example.com")).toBe(true);
-    expect(isAllowedEmail("notme@example.com", "me@example.com")).toBe(false);
-    expect(isAllowedEmail("me@example.com", "")).toBe(false);
-    expect(isAllowedEmail("", "")).toBe(false);
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("lets anyone in by default", () => {
+    vi.stubEnv("INVITE_ONLY", "");
+    expect(isAllowedEmail("anyone@example.com")).toBe(true);
+    expect(isAllowedEmail("")).toBe(false);
+  });
+
+  it("matches whole emails only when sign-in is by invitation", () => {
+    vi.stubEnv("INVITE_ONLY", "True");
+    vi.stubEnv("OWNER_EMAIL", "owner@example.com");
+    vi.stubEnv("ALLOWED_EMAILS", "you@example.com, me@example.com");
+    expect(isAllowedEmail("Me@Example.com")).toBe(true);
+    expect(isAllowedEmail("owner@example.com")).toBe(true);
+    expect(isAllowedEmail("notme@example.com")).toBe(false);
+    vi.stubEnv("ALLOWED_EMAILS", "");
+    expect(isAllowedEmail("me@example.com")).toBe(false);
+    expect(isAllowedEmail("")).toBe(false);
   });
 });

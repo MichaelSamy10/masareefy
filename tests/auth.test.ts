@@ -19,10 +19,11 @@ beforeAll(async () => {
   vi.stubEnv("GOOGLE_CLIENT_ID", "id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
   vi.stubEnv("OWNER_EMAIL", "Me@example.com");
-  vi.stubEnv("ALLOWED_EMAILS", "friend@example.com");
+  vi.stubEnv("INVITE_ONLY", "");
+  vi.stubEnv("ALLOWED_EMAILS", "");
 });
 
-it("creates accounts for verified, listed emails only, with default categories", async () => {
+it("creates accounts for any verified email, unless sign-in is by invitation, with default categories", async () => {
   const { getAuth } = await import("@/lib/auth");
   const { internalAdapter } = await getAuth().$context;
   const create = (email: string, emailVerified = true) =>
@@ -30,7 +31,9 @@ it("creates accounts for verified, listed emails only, with default categories",
       .createUser({ name: "x", email, emailVerified }, { method: "oauth" })
       .catch(() => null);
 
+  vi.stubEnv("INVITE_ONLY", "true");
   expect(await create("stranger@example.com")).toBeNull();
+  vi.stubEnv("INVITE_ONLY", "");
   expect(await create("friend@example.com", false)).toBeNull();
   expect(await db.query.user.findMany()).toHaveLength(0);
 
@@ -85,6 +88,6 @@ it("moves the shared account to the owner only, once, and keeps accounts apart",
     createTransaction(db, friend, { ...flow, toWalletId: null, note: "", date: today() }),
   ).rejects.toThrow();
 
-  vi.stubEnv("ALLOWED_EMAILS", "");
+  vi.stubEnv("INVITE_ONLY", "true");
   expect(await internalAdapter.createSession(friend).catch(() => null)).toBeNull();
 });
