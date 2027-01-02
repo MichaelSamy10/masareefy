@@ -21,7 +21,8 @@
    - `http://localhost:3000/api/auth/callback/google`
    - `https://YOUR-SITE.vercel.app/api/auth/callback/google`
 5. انسخ الـ Client ID في `GOOGLE_CLIENT_ID`، والـ Client secret في `GOOGLE_CLIENT_SECRET`.
-6. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، مفيش حد هيدخل غير اللي تضيفه كـ test user.
+6. من **Branding** اكتب اسم التطبيق وإيميل الدعم وإيميل المطور، ورابط الموقع، ورابط `/privacy`، والدومين في **Authorized domains**.
+7. من **Audience** اضغط **Publish app**. لو سبته في وضع Testing، مفيش حد هيدخل غير اللي تضيفه كـ test user.
 
 ## 3. المفاتيح
 

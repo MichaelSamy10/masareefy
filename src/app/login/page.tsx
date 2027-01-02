@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Rosette } from "@/components/rosette";
 import { signInWithGoogle } from "@/lib/actions";
@@ -28,6 +29,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             الدخول بحساب Google
           </button>
         </form>
+        <Link href="/privacy" className="mt-6 inline-block underline underline-offset-4 outline-white">
+          سياسة الخصوصية
+        </Link>
       </div>
     </main>
   );
