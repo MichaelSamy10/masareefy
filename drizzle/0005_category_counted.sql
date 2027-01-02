@@ -1,0 +1,1 @@
+ALTER TABLE "category" ADD COLUMN "counted" boolean DEFAULT true NOT NULL;

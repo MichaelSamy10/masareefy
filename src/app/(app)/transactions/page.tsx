@@ -86,6 +86,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                       {t.toWalletId
                         ? `من ${walletName(t.walletId)} إلى ${walletName(t.toWalletId)}`
                         : [t.walletId, ...t.alsoWalletIds].map(walletName).join(" و")}
+                      {category?.counted === false && "، مش محسوبة في المصاريف"}
                     </p>
                     {t.note && (
                       <p className="mt-0.5 text-sm wrap-anywhere whitespace-pre-line">{t.note}</p>

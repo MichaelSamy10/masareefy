@@ -36,6 +36,13 @@
       "when": 1798744726690,
       "tag": "0004_balance_adjustment",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798898535688,
+      "tag": "0005_category_counted",
+      "breakpoints": true
     }
   ]
 }

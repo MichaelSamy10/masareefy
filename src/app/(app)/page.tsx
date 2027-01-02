@@ -73,7 +73,7 @@ export default async function SummaryPage({ searchParams }: PageProps<"/">) {
           <EmptyCategoryChart>
             {Object.keys(report.byWallet).length
               ? "مصاريف الشهر ده كلها من محافظ مؤرشفة أو مش محسوبة في الإجمالي."
-              : `مفيش مصاريف في ${formatMonth(month)}. أول ما تسجل مصروف، الدايرة هتتقسم على تصنيفاتك وتوريك فلوسك راحت فين.`}
+              : `مفيش مصاريف محسوبة في ${formatMonth(month)}. أول ما تسجل مصروف، الدايرة هتتقسم على تصنيفاتك وتوريك فلوسك راحت فين.`}
           </EmptyCategoryChart>
         )}
       </section>
